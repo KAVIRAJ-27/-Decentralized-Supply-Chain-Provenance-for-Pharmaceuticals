@@ -11,13 +11,11 @@ export const App: React.FC = () => {
   const [scannedData, setScannedData] = useState<VerificationResultData | null>(null);
   const [loading, setLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  
-  // Configured API Base URL (defaults to /api)
+
   const [apiBaseUrl, setApiBaseUrl] = useState<string>(() => {
     return localStorage.getItem('meditrace_api_url') || '/api';
   });
 
-  // Persistent Scan History
   const [scanHistory, setScanHistory] = useState<ScanHistoryItem[]>(() => {
     try {
       const saved = localStorage.getItem('meditrace_scan_history');
@@ -29,9 +27,8 @@ export const App: React.FC = () => {
 
   const saveScanHistory = (newItem: ScanHistoryItem) => {
     setScanHistory((prev) => {
-      // Remove duplicate if already in history
       const filtered = prev.filter((item) => item.batchId !== newItem.batchId);
-      const updated = [newItem, ...filtered].slice(0, 15); // keep last 15
+      const updated = [newItem, ...filtered].slice(0, 15);
       try {
         localStorage.setItem('meditrace_scan_history', JSON.stringify(updated));
       } catch (e) {
@@ -59,7 +56,6 @@ export const App: React.FC = () => {
     }
   };
 
-  // Inspect URL parameters (?batch= or ?verify=) on load
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const batch = params.get('batch') || params.get('verify');
@@ -80,7 +76,6 @@ export const App: React.FC = () => {
 
       let res = await fetch(primaryUrl).catch(() => null);
 
-      // Fallback alias endpoint if primary fails
       if (!res || !res.ok) {
         const aliasUrl = cleanBase.endsWith('/api')
           ? `${cleanBase}/verify/${encodeURIComponent(batchId)}`
@@ -92,29 +87,25 @@ export const App: React.FC = () => {
       }
 
       if (!res) {
-        // Network connection error
-        const errorResult: VerificationResultData = {
+        setScannedData({
           verified: false,
           batchId,
           isConnectionError: true,
           errorMessage: `Cannot reach MediTrace backend at ${cleanBase}. Ensure backend is running.`,
-        };
-        setScannedData(errorResult);
+        });
         return;
       }
 
       if (res.status === 404) {
-        // Record Not Found / Counterfeit Alert
         const errJson = await res.json().catch(() => ({}));
-        const notFoundResult: VerificationResultData = {
+        setScannedData({
           verified: false,
           batchId,
           isNotFound: true,
           errorMessage:
             errJson.error ||
             `Batch '${batchId}' is not registered in the MediTrace blockchain provenance registry.`,
-        };
-        setScannedData(notFoundResult);
+        });
         saveScanHistory({
           batchId,
           drugName: 'Unregistered Product',
@@ -133,7 +124,6 @@ export const App: React.FC = () => {
       const json = await res.json();
       setScannedData(json);
 
-      // Save to recent scan history
       saveScanHistory({
         batchId: json.batchId || batchId,
         drugName: json.drugName || 'Verified Pharmaceutical',
@@ -160,56 +150,58 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Top Mobile Bar */}
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
+      {/* Clean Clinical Mobile Top Bar */}
       <nav
         style={{
           padding: '12px 16px',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
-          background: 'rgba(7, 10, 18, 0.95)',
+          borderBottom: '1px solid var(--border)',
+          background: '#FFFFFF',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          backdropFilter: 'blur(10px)',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
         }}
       >
         <div
           onClick={() => setCurrentView('home')}
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
         >
           <div
             style={{
-              width: '30px',
-              height: '30px',
+              width: '32px',
+              height: '32px',
               borderRadius: '8px',
-              background: 'linear-gradient(135deg, #00d2b4 0%, #0284c7 100%)',
+              background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontWeight: 900,
-              fontSize: '0.85rem',
-              color: '#070a12',
+              color: '#FFFFFF',
             }}
           >
-            M
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
           </div>
-          <span style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.02em', color: '#f8fafc' }}>
-            Medi<span style={{ color: '#00d2b4' }}>Trace</span> Mobile
+          <span style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.02em', color: 'var(--text-main)' }}>
+            Medi<span style={{ color: 'var(--primary)' }}>Trace</span>
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span
             style={{
-              fontSize: '0.68rem',
+              fontSize: '0.66rem',
               padding: '3px 8px',
               borderRadius: '9999px',
-              background: 'rgba(0, 210, 180, 0.15)',
-              color: '#00d2b4',
-              fontWeight: 800,
+              background: '#F0FDFA',
+              border: '1px solid #CCFBF1',
+              color: '#0F766E',
+              fontWeight: 700,
               letterSpacing: '0.04em',
             }}
           >
@@ -220,40 +212,40 @@ export const App: React.FC = () => {
             onClick={() => setShowSettings(true)}
             title="Network & Host Settings"
             style={{
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: 'none',
-              borderRadius: '6px',
-              color: '#94a3b8',
-              padding: '4px 8px',
-              fontSize: '0.85rem',
+              background: 'var(--subtle-bg)',
+              border: '1px solid var(--border)',
+              borderRadius: '7px',
+              color: 'var(--text-muted)',
+              padding: '5px 8px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
               cursor: 'pointer',
             }}
           >
-            ⚙️
+            Host
           </button>
         </div>
       </nav>
 
-      {/* Main Viewport Area */}
       <main style={{ flex: 1, paddingBottom: '32px' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+          <div style={{ textAlign: 'center', padding: '64px 20px' }}>
             <div
               style={{
-                width: '48px',
-                height: '48px',
-                border: '4px solid rgba(0, 210, 180, 0.2)',
-                borderTopColor: '#00d2b4',
+                width: '40px',
+                height: '40px',
+                border: '3px solid var(--border)',
+                borderTopColor: 'var(--primary)',
                 borderRadius: '50%',
                 margin: '0 auto 16px',
-                animation: 'spin 1s linear infinite',
+                animation: 'spin 0.9s linear infinite',
               }}
             />
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#f8fafc' }}>
+            <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)' }}>
               Verifying Provenance Record...
             </h2>
-            <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '6px' }}>
-              Querying cryptographic supply chain ledger &amp; recall registry
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-dim)', marginTop: '6px' }}>
+              Checking blockchain ledger &amp; recall registry
             </p>
           </div>
         ) : currentView === 'scanner' ? (
@@ -280,7 +272,6 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Network Settings Modal */}
       {showSettings && (
         <NetworkSettingsModal
           currentApiUrl={apiBaseUrl}

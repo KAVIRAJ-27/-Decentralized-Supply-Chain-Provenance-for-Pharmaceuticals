@@ -13,7 +13,7 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
 
   const testConnection = async () => {
     setTestStatus('testing');
-    setStatusMessage('Pinging MediTrace backend...');
+    setStatusMessage('Checking MediTrace backend...');
     try {
       const cleanBase = apiUrl.replace(/\/+$/, '');
       const testUrl = cleanBase.endsWith('/api') ? `${cleanBase}/health` : `${cleanBase}/api/health`;
@@ -23,7 +23,7 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
       }
       const data = await res.json();
       setTestStatus('success');
-      setStatusMessage(`Connected! Service: ${data.service || 'MediTrace API'} (v${data.version || '1.0'})`);
+      setStatusMessage(`Connected: ${data.service || 'MediTrace API'} (v${data.version || '1.0'})`);
     } catch (err: any) {
       setTestStatus('failed');
       setStatusMessage(`Connection failed: ${err.message}. Ensure backend is running and reachable.`);
@@ -41,7 +41,8 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0, 0, 0, 0.82)',
+        background: 'rgba(15, 23, 42, 0.55)',
+        backdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -51,24 +52,24 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
     >
       <div
         style={{
-          background: 'rgba(15, 23, 42, 0.98)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          borderRadius: '16px',
+          background: '#FFFFFF',
+          border: '1px solid var(--border)',
+          borderRadius: '14px',
           maxWidth: '440px',
           width: '100%',
-          padding: '24px',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)',
+          padding: '22px',
+          boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#f8fafc' }}>⚙️ API &amp; Network Setup</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+          <h2 style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--text-main)' }}>API &amp; Network Setup</h2>
           <button
             onClick={onClose}
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
-              fontSize: '1.2rem',
+              color: 'var(--text-dim)',
+              fontSize: '1.1rem',
               cursor: 'pointer',
             }}
           >
@@ -76,13 +77,13 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
           </button>
         </div>
 
-        <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '16px', lineHeight: 1.5 }}>
-          Configure where the mobile scanner fetches verification data. For physical phone testing, enter your computer&apos;s LAN IP address.
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '14px', lineHeight: 1.5 }}>
+          Configure the backend verification endpoint. For physical mobile device testing on LAN, enter your host IP.
         </p>
 
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
-            <label style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
+            <label style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>
               Backend API Base URL
             </label>
             <input
@@ -96,29 +97,28 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
                 marginTop: '6px',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                background: 'rgba(2, 6, 23, 0.8)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#f8fafc',
-                fontSize: '0.85rem',
+                background: '#FFFFFF',
+                border: '1px solid var(--border)',
+                color: 'var(--text-main)',
+                fontSize: '0.84rem',
                 outline: 'none',
               }}
               required
             />
           </div>
 
-          {/* Quick Presets */}
           <div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: '6px' }}>Quick Presets:</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: '6px' }}>Quick Presets</div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => setApiUrl('/api')}
                 style={{
-                  padding: '4px 10px',
+                  padding: '5px 10px',
                   borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  color: '#94a3b8',
+                  background: 'var(--subtle-bg)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-muted)',
                   fontSize: '0.75rem',
                   cursor: 'pointer',
                 }}
@@ -129,11 +129,11 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
                 type="button"
                 onClick={() => setApiUrl('http://localhost:5000/api')}
                 style={{
-                  padding: '4px 10px',
+                  padding: '5px 10px',
                   borderRadius: '6px',
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  color: '#94a3b8',
+                  background: 'var(--subtle-bg)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-muted)',
                   fontSize: '0.75rem',
                   cursor: 'pointer',
                 }}
@@ -143,39 +143,22 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
             </div>
           </div>
 
-          {/* Connection Test Status */}
           {testStatus !== 'idle' && (
             <div
               style={{
-                padding: '10px',
+                padding: '10px 12px',
                 borderRadius: '8px',
                 fontSize: '0.78rem',
-                background:
-                  testStatus === 'success'
-                    ? 'rgba(16, 185, 129, 0.15)'
-                    : testStatus === 'failed'
-                    ? 'rgba(239, 68, 68, 0.15)'
-                    : 'rgba(56, 189, 248, 0.15)',
-                border:
-                  testStatus === 'success'
-                    ? '1px solid #10b981'
-                    : testStatus === 'failed'
-                    ? '1px solid #ef4444'
-                    : '1px solid #38bdf8',
-                color:
-                  testStatus === 'success'
-                    ? '#34d399'
-                    : testStatus === 'failed'
-                    ? '#f87171'
-                    : '#38bdf8',
+                background: testStatus === 'success' ? '#ECFDF5' : testStatus === 'failed' ? '#FEF2F2' : '#EFF6FF',
+                border: `1px solid ${testStatus === 'success' ? '#A7F3D0' : testStatus === 'failed' ? '#FECACA' : '#BFDBFE'}`,
+                color: testStatus === 'success' ? '#065F46' : testStatus === 'failed' ? '#991B1B' : '#1E40AF',
               }}
             >
               {statusMessage}
             </div>
           )}
 
-          {/* Action buttons */}
-          <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+          <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
             <button
               type="button"
               onClick={testConnection}
@@ -184,15 +167,15 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
                 flex: 1,
                 padding: '10px',
                 borderRadius: '8px',
-                background: 'rgba(56, 189, 248, 0.15)',
-                border: '1px solid rgba(56, 189, 248, 0.4)',
-                color: '#38bdf8',
-                fontWeight: 700,
-                fontSize: '0.8rem',
+                background: 'var(--subtle-bg)',
+                border: '1px solid var(--border)',
+                color: 'var(--text-main)',
+                fontWeight: 600,
+                fontSize: '0.82rem',
                 cursor: 'pointer',
               }}
             >
-              {testStatus === 'testing' ? 'Testing...' : '📡 Test Ping'}
+              {testStatus === 'testing' ? 'Testing...' : 'Test Connection'}
             </button>
             <button
               type="submit"
@@ -200,15 +183,15 @@ export const NetworkSettingsModal: React.FC<Props> = ({ currentApiUrl, onSave, o
                 flex: 1,
                 padding: '10px',
                 borderRadius: '8px',
-                background: '#00d2b4',
+                background: '#0D9488',
                 border: 'none',
-                color: '#070a12',
-                fontWeight: 800,
-                fontSize: '0.8rem',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '0.82rem',
                 cursor: 'pointer',
               }}
             >
-              Save Settings
+              Save
             </button>
           </div>
         </form>

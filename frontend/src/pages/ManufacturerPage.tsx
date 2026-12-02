@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import { MedicineBatch, Medicine, UserSession } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { QrModal } from '../components/QrModal';
+import './ManufacturerPage.css';
 
 interface Props {
   session: UserSession | null;
@@ -355,1142 +356,1026 @@ export const ManufacturerPage: React.FC<Props> = ({ session, onOpenLogin }) => {
     );
   });
 
+  useEffect(() => {
+    document.body.style.backgroundColor = '#F8FAFC';
+    return () => {
+      document.body.style.backgroundColor = '';
+    };
+  }, []);
+
   if (!session) {
     return (
-      <div style={{ maxWidth: '600px', margin: '60px auto', textAlign: 'center', padding: '36px' }} className="glass-panel">
-        <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🏭</div>
-        <h2 style={{ fontSize: '1.6rem', marginBottom: '12px' }}>Manufacturer Operations Portal</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '24px', lineHeight: 1.6 }}>
-          Authentication required. Please sign in with an authorized <strong>MANUFACTURER</strong> account to register medicines, synthesize batches, and generate cryptographic QR labels.
-        </p>
-        <button className="btn btn-primary" onClick={onOpenLogin}>
-          Sign In as Manufacturer
-        </button>
+      <div className="manufacturer-dashboard" style={{ justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 65px)', display: 'flex' }}>
+        <div className="mfg-card" style={{ maxWidth: '480px', width: '100%', textAlign: 'center', padding: '36px' }}>
+          <div className="manufacturer-header-icon" style={{ margin: '0 auto 16px', width: '56px', height: '56px', fontSize: '28px' }}>🏭</div>
+          <h2 style={{ color: '#183B4E', marginBottom: '8px', fontSize: '1.4rem' }}>Manufacturer Operations Portal</h2>
+          <p style={{ color: '#64748B', fontSize: '0.88rem', marginBottom: '24px', lineHeight: 1.5 }}>
+            Institutional authentication required. Please sign in with an authorized <strong>MANUFACTURER</strong> account to register medicines, synthesize batches, and generate cryptographic QR labels.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <button
+              className="btn-mfg-primary"
+              style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
+              onClick={onOpenLogin}
+            >
+              Sign In with Institutional Credentials
+            </button>
+            <button
+              className="btn-mfg-secondary"
+              style={{ width: '100%', justifyContent: 'center', padding: '10px', fontSize: '0.82rem' }}
+              onClick={async () => {
+                try {
+                  const s = await api.login('manufacturer@apexpharma.com', 'mfg123');
+                  localStorage.setItem('meditrace_session', JSON.stringify(s));
+                  window.location.reload();
+                } catch (e: any) {
+                  alert(e.message || 'Login failed');
+                }
+              }}
+            >
+              ⚡ Quick Demo 1-Click: Sign in as Apex Pharma
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '32px 16px' }}>
-      {/* Top Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '24px',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '1.8rem' }}>🏭</span>
-            <h1 style={{ fontSize: '1.8rem', letterSpacing: '-0.02em' }}>Manufacturer Console</h1>
-            <span
-              style={{
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                padding: '4px 8px',
-                borderRadius: '6px',
-                background: 'rgba(0, 210, 180, 0.15)',
-                color: '#00d2b4',
-                border: '1px solid rgba(0, 210, 180, 0.3)',
+    <div className="manufacturer-dashboard">
+      {/* 1. Left Clinical Sidebar (#174A6E) */}
+      <aside className="manufacturer-sidebar">
+        <div className="manufacturer-sidebar-header">
+          <div className="manufacturer-icon-badge">🏭</div>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.01em' }}>MediTrace</div>
+            <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Manufacturer Suite</div>
+          </div>
+        </div>
+
+        <ul className="manufacturer-nav-list">
+          <li>
+            <button
+              className={`manufacturer-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
+              onClick={() => setActiveTab('overview')}
+            >
+              <span>📊 Overview &amp; KPIs</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`manufacturer-nav-item ${activeTab === 'medicines' ? 'active' : ''}`}
+              onClick={() => setActiveTab('medicines')}
+            >
+              <span>💊 Medicine Catalog</span>
+              <span className="manufacturer-nav-pill">{medicines.length}</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`manufacturer-nav-item ${activeTab === 'create-batch' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab('create-batch');
+                setBatchId(generateAutoBatchId());
               }}
             >
-              GMP CERTIFIED
-            </span>
-          </div>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '4px' }}>
-            {session.user.organizationName} &bull; Org ID:{' '}
-            <span className="mono" style={{ color: '#38bdf8' }}>{session.user.organizationId || 'ORG-MFG-01'}</span> &bull; License:{' '}
-            <span className="mono">{session.user.licenseNumber || 'MFG-IND-88219'}</span>
-          </p>
-        </div>
+              <span>⚗️ Formulate &amp; Mint Batch</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`manufacturer-nav-item ${activeTab === 'batches' ? 'active' : ''}`}
+              onClick={() => setActiveTab('batches')}
+            >
+              <span>📦 Batch Inventory</span>
+              <span className="manufacturer-nav-pill">{batches.length}</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`manufacturer-nav-item ${activeTab === 'qr-center' ? 'active' : ''}`}
+              onClick={() => setActiveTab('qr-center')}
+            >
+              <span>📱 QR Verification Center</span>
+            </button>
+          </li>
+        </ul>
 
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button className="btn btn-secondary" onClick={loadAllData} title="Refresh data">
-            🔄 Refresh
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              setActiveTab('create-batch');
-              setBatchId(generateAutoBatchId());
-            }}
-          >
-            + New Batch
-          </button>
-        </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '8px',
-          borderBottom: '1px solid var(--border-color)',
-          paddingBottom: '12px',
-          marginBottom: '24px',
-          overflowX: 'auto',
-        }}
-      >
-        {[
-          { id: 'overview', label: '📊 Overview & KPIs' },
-          { id: 'medicines', label: `💊 Medicine Catalog (${medicines.length})` },
-          { id: 'create-batch', label: '⚗️ Formulate & Mint Batch' },
-          { id: 'batches', label: `📦 Batch Inventory (${batches.length})` },
-          { id: 'qr-center', label: '📱 QR Verification Center' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as ManufacturerTab)}
-            style={{
-              padding: '10px 16px',
-              borderRadius: '8px',
-              border: 'none',
-              background: activeTab === tab.id ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-              color: activeTab === tab.id ? '#00d2b4' : 'var(--text-muted)',
-              fontWeight: activeTab === tab.id ? 700 : 500,
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-              borderBottom: activeTab === tab.id ? '2px solid #00d2b4' : '2px solid transparent',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Global Feedback Banner */}
-      {feedback && (
-        <div
-          style={{
-            padding: '14px 18px',
-            borderRadius: '10px',
-            marginBottom: '20px',
-            background: feedback.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-            border: `1px solid ${feedback.type === 'success' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`,
-            color: feedback.type === 'success' ? '#34d399' : '#f87171',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <div>
-            <strong>{feedback.type === 'success' ? '✓ Success: ' : '⚠️ Error: '}</strong>
-            {feedback.message}
-          </div>
-          <button
-            onClick={() => setFeedback(null)}
-            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1.2rem' }}
-          >
-            &times;
-          </button>
-        </div>
-      )}
-
-      {/* Warning Alert if Expired or Recalled Batches Exist */}
-      {(stats.expiredBatches > 0 || stats.recalledBatches > 0) && (
-        <div
-          style={{
-            padding: '14px 18px',
-            borderRadius: '10px',
-            marginBottom: '24px',
-            background: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid rgba(239, 68, 68, 0.35)',
-            color: '#fca5a5',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <span style={{ fontSize: '1.4rem' }}>🚨</span>
-          <div>
-            <strong>Supply Chain Attention Required: </strong>
-            {stats.expiredBatches > 0 && <span>{stats.expiredBatches} batch(es) have expired. </span>}
-            {stats.recalledBatches > 0 && <span>{stats.recalledBatches} batch(es) are flagged with active recall notices.</span>}
+        <div className="manufacturer-sidebar-footer">
+          <div style={{ fontWeight: 600, color: '#FFFFFF', marginBottom: '2px' }}>{session.user.name}</div>
+          <div style={{ color: '#94A3B8', fontSize: '0.72rem' }}>Role: Drug Manufacturer</div>
+          <div style={{ color: '#0D9488', fontSize: '0.72rem', marginTop: '6px', fontWeight: 600 }}>
+            ● Verified Production Node
           </div>
         </div>
-      )}
+      </aside>
 
-      {/* TAB 1: OVERVIEW & KPIS */}
-      {activeTab === 'overview' && (
-        <div>
-          {/* KPI Cards Grid */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px',
-              marginBottom: '28px',
-            }}
-          >
-            <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Registered Medicines
-              </div>
-              <div style={{ fontSize: '2.2rem', fontWeight: 700, color: '#38bdf8', marginTop: '6px' }}>
-                {stats.totalMedicines}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-                Active drug master records
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Total Batches Minted
-              </div>
-              <div style={{ fontSize: '2.2rem', fontWeight: 700, color: '#00d2b4', marginTop: '6px' }}>
-                {stats.totalBatches}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-                Immutable production lots
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Active Batches
-              </div>
-              <div style={{ fontSize: '2.2rem', fontWeight: 700, color: '#10b981', marginTop: '6px' }}>
-                {stats.activeBatches}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-                Currently valid in supply chain
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Expired Batches
-              </div>
-              <div
-                style={{
-                  fontSize: '2.2rem',
-                  fontWeight: 700,
-                  color: stats.expiredBatches > 0 ? '#ef4444' : 'var(--text-dim)',
-                  marginTop: '6px',
-                }}
-              >
-                {stats.expiredBatches}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-                Past expiry date
-              </div>
-            </div>
-
-            <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                Recalled Batches
-              </div>
-              <div
-                style={{
-                  fontSize: '2.2rem',
-                  fontWeight: 700,
-                  color: stats.recalledBatches > 0 ? '#f59e0b' : 'var(--text-dim)',
-                  marginTop: '6px',
-                }}
-              >
-                {stats.recalledBatches}
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '4px' }}>
-                Security or quality flagged
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Actions & Recent Activity Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>
-            {/* Quick Actions */}
-            <div className="glass-panel" style={{ padding: '24px' }}>
-              <h3 style={{ fontSize: '1.2rem', marginBottom: '16px' }}>⚡ Quick Operations</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <button
-                  className="btn btn-primary"
-                  style={{ justifyContent: 'flex-start', padding: '14px 18px', textAlign: 'left' }}
-                  onClick={() => {
-                    setActiveTab('create-batch');
-                    setBatchId(generateAutoBatchId());
-                  }}
-                >
-                  <span style={{ fontSize: '1.3rem', marginRight: '8px' }}>⚗️</span>
-                  <div>
-                    <div style={{ fontWeight: 600 }}>Formulate &amp; Mint Batch</div>
-                    <div style={{ fontSize: '0.75rem', opacity: 0.8, fontWeight: 400 }}>
-                      Issue unique ID, register expiry and generate QR code
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  className="btn btn-secondary"
-                  style={{ justifyContent: 'flex-start', padding: '14px 18px', textAlign: 'left' }}
-                  onClick={() => {
-                    setActiveTab('medicines');
-                    setShowRegisterMedicineModal(true);
-                  }}
-                >
-                  <span style={{ fontSize: '1.3rem', marginRight: '8px' }}>💊</span>
-                  <div>
-                    <div style={{ fontWeight: 600 }}>Register New Drug Spec</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 400 }}>
-                      Add medicine name, strength, dosage, and packaging
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  className="btn btn-secondary"
-                  style={{ justifyContent: 'flex-start', padding: '14px 18px', textAlign: 'left' }}
-                  onClick={() => setActiveTab('qr-center')}
-                >
-                  <span style={{ fontSize: '1.3rem', marginRight: '8px' }}>📱</span>
-                  <div>
-                    <div style={{ fontWeight: 600 }}>QR Labeling Center</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 400 }}>
-                      Export, download, and print physical package labels
-                    </div>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Recent Batch Activity */}
-            <div className="glass-panel" style={{ padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h3 style={{ fontSize: '1.2rem' }}>🕒 Recent Batch Production</h3>
-                <button
-                  onClick={() => setActiveTab('batches')}
-                  style={{ background: 'transparent', border: 'none', color: '#00d2b4', fontSize: '0.85rem', cursor: 'pointer' }}
-                >
-                  View All &rarr;
-                </button>
-              </div>
-
-              {batches.length === 0 ? (
-                <p style={{ color: 'var(--text-dim)' }}>No batches created yet.</p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {batches.slice(0, 4).map((b) => (
-                    <div
-                      key={b.batchId}
-                      style={{
-                        padding: '12px 14px',
-                        background: 'rgba(255, 255, 255, 0.02)',
-                        border: '1px solid var(--border-color)',
-                        borderRadius: '10px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <div>
-                        <div className="mono" style={{ fontSize: '0.85rem', fontWeight: 700, color: '#00d2b4' }}>
-                          {b.batchId}
-                        </div>
-                        <div style={{ fontSize: '0.9rem', color: '#f8fafc', fontWeight: 600, marginTop: '2px' }}>
-                          {b.drugName}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-                          Qty: {b.quantity.toLocaleString()} units &bull; Exp: {new Date(b.expiryDate).toLocaleDateString()}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <StatusBadge status={b.currentStatus} />
-                        <div style={{ marginTop: '6px' }}>
-                          <button
-                            className="btn btn-secondary"
-                            style={{ fontSize: '0.72rem', padding: '4px 8px' }}
-                            onClick={() => setSelectedBatchForQr(b)}
-                          >
-                            📱 QR
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 2: MEDICINE MANAGEMENT */}
-      {activeTab === 'medicines' && (
-        <div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '20px',
-              flexWrap: 'wrap',
-              gap: '12px',
-            }}
-          >
+      {/* 2. Main Content Canvas (#F0F7FA) */}
+      <main className="manufacturer-main">
+        {/* Header Section */}
+        <header className="manufacturer-header">
+          <div className="manufacturer-title-row">
+            <div className="manufacturer-header-icon">🏭</div>
             <div>
-              <h2 style={{ fontSize: '1.4rem' }}>Medicine Master Catalog</h2>
-              <p style={{ color: 'var(--text-dim)', fontSize: '0.85rem' }}>
-                Standardized drug definitions registered for {session.user.organizationName}
+              <h1>{session.user.organizationName || 'Apex Laboratories Console'}</h1>
+              <p>
+                Pharmaceutical Synthesis &bull; Facility ID: <strong style={{ color: '#183B4E' }}>{session.user.organizationId || 'ORG-MFG-01'}</strong> &bull; License: <strong style={{ color: '#183B4E' }}>{session.user.licenseNumber || 'MFG-IND-88219'}</strong>
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <input
-                type="text"
-                placeholder="Search by drug name or generic..."
-                className="input-field"
-                style={{ width: '280px' }}
-                value={medicineSearch}
-                onChange={(e) => setMedicineSearch(e.target.value)}
-              />
-              <button className="btn btn-primary" onClick={() => setShowRegisterMedicineModal(true)}>
-                + Register Medicine
-              </button>
-            </div>
           </div>
 
-          <div className="glass-panel" style={{ padding: '20px', overflowX: 'auto' }}>
-            {filteredMedicines.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-                <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🔍</div>
-                <p>No medicines found matching your search.</p>
-                <button
-                  className="btn btn-secondary"
-                  style={{ marginTop: '12px' }}
-                  onClick={() => setShowRegisterMedicineModal(true)}
-                >
-                  Register First Medicine
-                </button>
-              </div>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-dim)' }}>
-                    <th style={{ padding: '12px 14px' }}>Medicine ID</th>
-                    <th style={{ padding: '12px 14px' }}>Trade Name</th>
-                    <th style={{ padding: '12px 14px' }}>Generic Name</th>
-                    <th style={{ padding: '12px 14px' }}>Dosage Form</th>
-                    <th style={{ padding: '12px 14px' }}>Strength</th>
-                    <th style={{ padding: '12px 14px' }}>Packaging</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredMedicines.map((m) => {
-                    const mId = m.medicineId || m.id || '';
-                    return (
-                      <tr
-                        key={mId}
-                        style={{
-                          borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
-                          transition: 'background 0.15s ease',
-                        }}
-                      >
-                        <td style={{ padding: '14px' }}>
-                          <span className="mono" style={{ color: '#38bdf8', fontWeight: 600 }}>
-                            {mId}
-                          </span>
-                        </td>
-                        <td style={{ padding: '14px', fontWeight: 600, color: '#f8fafc' }}>{m.name}</td>
-                        <td style={{ padding: '14px', color: 'var(--text-muted)' }}>{m.genericName}</td>
-                        <td style={{ padding: '14px' }}>
-                          <span
-                            style={{
-                              padding: '3px 8px',
-                              borderRadius: '4px',
-                              background: 'rgba(255, 255, 255, 0.06)',
-                              fontSize: '0.8rem',
-                            }}
-                          >
-                            {m.dosageForm || 'N/A'}
-                          </span>
-                        </td>
-                        <td style={{ padding: '14px' }}>{m.strength || 'Standard'}</td>
-                        <td style={{ padding: '14px', color: 'var(--text-dim)', fontSize: '0.85rem' }}>
-                          {m.packaging || 'Standard Packaging'}
-                        </td>
-                        <td style={{ padding: '14px', textAlign: 'right' }}>
-                          <div style={{ display: 'inline-flex', gap: '8px' }}>
-                            <button
-                              className="btn btn-secondary"
-                              style={{ fontSize: '0.78rem', padding: '6px 10px' }}
-                              onClick={() => openEditMedicine(m)}
-                            >
-                              ✏️ Edit
-                            </button>
-                            <button
-                              className="btn btn-primary"
-                              style={{ fontSize: '0.78rem', padding: '6px 10px' }}
-                              onClick={() => {
-                                handleSelectMedicine(m);
-                                setActiveTab('create-batch');
-                              }}
-                            >
-                              ⚗️ Mint Batch
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <span className="mfg-badge-verified">
+              ✓ GMP Certified Facility
+            </span>
+            <button className="btn-mfg-secondary" onClick={loadAllData} disabled={loading} title="Refresh live data">
+              {loading ? 'Refreshing...' : '🔄 Refresh'}
+            </button>
+            <button
+              className="btn-mfg-primary"
+              onClick={() => {
+                setActiveTab('create-batch');
+                setBatchId(generateAutoBatchId());
+              }}
+            >
+              + New Batch
+            </button>
           </div>
-        </div>
-      )}
+        </header>
 
-      {/* TAB 3: CREATE BATCH */}
-      {activeTab === 'create-batch' && (
-        <div style={{ maxWidth: '840px', margin: '0 auto' }}>
-          <div className="glass-panel" style={{ padding: '32px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
-              <div>
-                <h2 style={{ fontSize: '1.4rem' }}>Formulate &amp; Mint Medicine Batch</h2>
-                <p style={{ color: 'var(--text-dim)', fontSize: '0.85rem', marginTop: '4px' }}>
-                  Create an immutable, traceable pharmaceutical lot verified with cryptographic provenance
-                </p>
-              </div>
-              <button className="btn btn-secondary" onClick={() => setBatchId(generateAutoBatchId())}>
-                🎲 Generate New Batch ID
-              </button>
+        {/* Global Feedback Banner */}
+        {feedback && (
+          <div
+            className={feedback.type === 'success' ? 'mfg-badge-verified' : 'mfg-badge-alert'}
+            style={{ width: '100%', padding: '12px 18px', marginBottom: '18px', boxSizing: 'border-box', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <div>
+              <strong>{feedback.type === 'success' ? '✓ Success: ' : '⚠️ Error: '}</strong>
+              {feedback.message}
             </div>
+            <button
+              onClick={() => setFeedback(null)}
+              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold' }}
+            >
+              &times;
+            </button>
+          </div>
+        )}
 
-            {recentlyCreatedBatch && (
-              <div
-                style={{
-                  background: 'rgba(0, 210, 180, 0.1)',
-                  border: '1px solid rgba(0, 210, 180, 0.3)',
-                  borderRadius: '12px',
-                  padding: '16px 20px',
-                  marginBottom: '24px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <div>
-                  <div style={{ color: '#00d2b4', fontWeight: 700, fontSize: '0.95rem' }}>
-                    ✓ Batch {recentlyCreatedBatch.batchId} Ready for Labeling!
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    {recentlyCreatedBatch.drugName} &bull; {recentlyCreatedBatch.quantity} units
-                  </div>
+        {/* Warning Alert if Expired or Recalled Batches Exist */}
+        {(stats.expiredBatches > 0 || stats.recalledBatches > 0) && (
+          <div
+            className="mfg-badge-alert"
+            style={{ width: '100%', padding: '14px 18px', marginBottom: '22px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '12px' }}
+          >
+            <span style={{ fontSize: '1.4rem' }}>🚨</span>
+            <div>
+              <strong>Supply Chain Attention Required: </strong>
+              {stats.expiredBatches > 0 && <span>{stats.expiredBatches} batch(es) have expired. </span>}
+              {stats.recalledBatches > 0 && <span>{stats.recalledBatches} batch(es) are flagged with active recall notices.</span>}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 1: OVERVIEW & KPIS */}
+        {activeTab === 'overview' && (
+          <div>
+            {/* KPI Cards Grid */}
+            <div className="mfg-metrics-grid">
+              <div className="mfg-card">
+                <div className="mfg-metric-label">Registered Medicines</div>
+                <div className="mfg-metric-value">{stats.totalMedicines}</div>
+                <div className="mfg-metric-sub">Active drug master formulations</div>
+              </div>
+
+              <div className="mfg-card">
+                <div className="mfg-metric-label">Total Batches Minted</div>
+                <div className="mfg-metric-value" style={{ color: '#0D9488' }}>{stats.totalBatches}</div>
+                <div className="mfg-metric-sub">Immutable production lots</div>
+              </div>
+
+              <div className="mfg-card">
+                <div className="mfg-metric-label">Active Batches</div>
+                <div className="mfg-metric-value" style={{ color: '#166534' }}>{stats.activeBatches}</div>
+                <div className="mfg-metric-sub">Currently valid in supply chain</div>
+              </div>
+
+              <div className="mfg-card">
+                <div className="mfg-metric-label">Expired Batches</div>
+                <div className="mfg-metric-value" style={{ color: stats.expiredBatches > 0 ? '#991B1B' : '#183B4E' }}>
+                  {stats.expiredBatches}
                 </div>
-                <button
-                  className="btn btn-primary"
-                  style={{ padding: '8px 14px', fontSize: '0.85rem' }}
-                  onClick={() => setSelectedBatchForQr(recentlyCreatedBatch)}
-                >
-                  📱 Preview &amp; Print QR Label
-                </button>
+                <div className="mfg-metric-sub">Past regulatory expiration date</div>
               </div>
-            )}
 
-            <form onSubmit={handleCreateBatch} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              {/* Medicine Preset Selector */}
-              <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                  Select Registered Medicine Specification
-                </label>
-                <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
-                  <select
-                    className="input-field"
-                    style={{ flex: 1 }}
-                    value={selectedMedicineId}
-                    onChange={(e) => onMedicineDropdownChange(e.target.value)}
-                  >
-                    <option value="">-- Choose from Registered Medicines --</option>
-                    {medicines.map((m) => {
-                      const mId = m.medicineId || m.id || '';
-                      return (
-                        <option key={mId} value={mId}>
-                          {m.name} ({m.genericName}) - {m.strength || m.dosageForm}
-                        </option>
-                      );
-                    })}
-                  </select>
+              <div className="mfg-card">
+                <div className="mfg-metric-label">Recalled Batches</div>
+                <div className="mfg-metric-value" style={{ color: stats.recalledBatches > 0 ? '#92400E' : '#183B4E' }}>
+                  {stats.recalledBatches}
+                </div>
+                <div className="mfg-metric-sub">Security or quality flagged</div>
+              </div>
+            </div>
+
+            {/* Quick Operations & Recent Activity Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '22px' }}>
+              {/* Quick Operations */}
+              <div className="mfg-section-card">
+                <div className="mfg-card-title-bar">
+                  <h3>⚡ Quick Operations</h3>
+                </div>
+                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setShowRegisterMedicineModal(true)}
+                    className="btn-mfg-primary"
+                    style={{ justifyContent: 'flex-start', padding: '14px 18px', textAlign: 'left' }}
+                    onClick={() => {
+                      setActiveTab('create-batch');
+                      setBatchId(generateAutoBatchId());
+                    }}
                   >
-                    + New Spec
+                    <span style={{ fontSize: '1.3rem', marginRight: '8px' }}>⚗️</span>
+                    <div>
+                      <div style={{ fontWeight: 600 }}>Formulate &amp; Mint Batch</div>
+                      <div style={{ fontSize: '0.75rem', opacity: 0.9, fontWeight: 400 }}>
+                        Issue unique ID, register expiry and generate QR code
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    className="btn-mfg-secondary"
+                    style={{ justifyContent: 'flex-start', padding: '14px 18px', textAlign: 'left' }}
+                    onClick={() => {
+                      setActiveTab('medicines');
+                      setShowRegisterMedicineModal(true);
+                    }}
+                  >
+                    <span style={{ fontSize: '1.3rem', marginRight: '8px' }}>💊</span>
+                    <div>
+                      <div style={{ fontWeight: 600, color: '#183B4E' }}>Register New Drug Spec</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 400 }}>
+                        Add medicine name, strength, dosage, and packaging
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    className="btn-mfg-secondary"
+                    style={{ justifyContent: 'flex-start', padding: '14px 18px', textAlign: 'left' }}
+                    onClick={() => setActiveTab('qr-center')}
+                  >
+                    <span style={{ fontSize: '1.3rem', marginRight: '8px' }}>📱</span>
+                    <div>
+                      <div style={{ fontWeight: 600, color: '#183B4E' }}>QR Labeling Center</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 400 }}>
+                        Export, download, and print physical package labels
+                      </div>
+                    </div>
                   </button>
                 </div>
               </div>
 
-              {/* Batch ID and Facility */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Batch Identifier (Global Standard)
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field mono"
-                    style={{ marginTop: '6px' }}
-                    value={batchId}
-                    onChange={(e) => setBatchId(e.target.value.toUpperCase())}
-                    placeholder="MED-20261015-ABCDE"
-                    required
-                  />
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                    Unique across all supply chain nodes
-                  </span>
+              {/* Recent Batch Activity */}
+              <div className="mfg-section-card">
+                <div className="mfg-card-title-bar">
+                  <h3>🕒 Recent Batch Production</h3>
+                  <button
+                    onClick={() => setActiveTab('batches')}
+                    style={{ background: 'transparent', border: 'none', color: '#0D9488', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    View All &rarr;
+                  </button>
                 </div>
 
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Production Facility / Cleanroom
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="Apex Plant 1, Cleanroom Suite C"
-                    required
-                  />
+                <div style={{ padding: '20px' }}>
+                  {batches.length === 0 ? (
+                    <p style={{ color: '#64748B', margin: 0 }}>No batches created yet.</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {batches.slice(0, 4).map((b) => (
+                        <div
+                          key={b.batchId}
+                          style={{
+                            padding: '12px 14px',
+                            background: '#F8FAFC',
+                            border: '1px solid #D9E5EC',
+                            borderRadius: '8px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontFamily: 'monospace', fontSize: '0.85rem', fontWeight: 700, color: '#0D9488' }}>
+                              {b.batchId}
+                            </div>
+                            <div style={{ fontSize: '0.9rem', color: '#183B4E', fontWeight: 600, marginTop: '2px' }}>
+                              {b.drugName}
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                              Qty: {b.quantity.toLocaleString()} units &bull; Exp: {new Date(b.expiryDate).toLocaleDateString()}
+                            </div>
+                          </div>
+                          <div style={{ textAlign: 'right' }}>
+                            <StatusBadge status={b.currentStatus} />
+                            <div style={{ marginTop: '6px' }}>
+                              <button
+                                className="btn-mfg-secondary"
+                                style={{ fontSize: '0.72rem', padding: '4px 8px' }}
+                                onClick={() => setSelectedBatchForQr(b)}
+                              >
+                                📱 QR
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
-
-              {/* Drug Trade Name & Generic Name */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Drug Trade Name
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={drugName}
-                    onChange={(e) => setDrugName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Generic Name / API
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={genericName}
-                    onChange={(e) => setGenericName(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Strength, Dosage, Packaging */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Strength
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={strength}
-                    onChange={(e) => setStrength(e.target.value)}
-                    placeholder="e.g. 500mg or 10mg/mL"
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Dosage / Form
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={dosage}
-                    onChange={(e) => setDosage(e.target.value)}
-                    placeholder="e.g. Tablet, IV Infusion"
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Packaging
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={packaging}
-                    onChange={(e) => setPackaging(e.target.value)}
-                    placeholder="e.g. 10x10 Blister Pack"
-                  />
-                </div>
-              </div>
-
-              {/* Quantity, Mfg Date, Expiry Date */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Formulation Units (Quantity)
-                  </label>
-                  <input
-                    type="number"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
-                    min={1}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Manufacturing Date
-                  </label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={mfgDate}
-                    onChange={(e) => setMfgDate(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Expiry Date (Must be &gt; Mfg)
-                  </label>
-                  <input
-                    type="date"
-                    className="input-field"
-                    style={{ marginTop: '6px' }}
-                    value={expDate}
-                    onChange={(e) => setExpDate(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Organization Lock Note */}
-              <div
-                style={{
-                  padding: '12px 14px',
-                  borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid var(--border-color)',
-                  fontSize: '0.8rem',
-                  color: 'var(--text-dim)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <span>🔒</span>
-                <span>
-                  This batch will be anchored to manufacturer{' '}
-                  <strong style={{ color: '#f8fafc' }}>{session.user.organizationName}</strong> (
-                  <span className="mono">{session.user.organizationId || 'ORG-MFG-01'}</span>). Identity is enforced server-side.
-                </span>
-              </div>
-
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={submittingBatch}
-                style={{ marginTop: '8px', padding: '14px', fontSize: '1rem' }}
-              >
-                {submittingBatch ? 'Registering Batch on Ledger...' : '✓ Mint Batch & Generate Cryptographic QR'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: BATCH INVENTORY & TRACKING */}
-      {activeTab === 'batches' && (
-        <div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '20px',
-              flexWrap: 'wrap',
-              gap: '12px',
-            }}
-          >
-            <div>
-              <h2 style={{ fontSize: '1.4rem' }}>Production Batch Inventory</h2>
-              <p style={{ color: 'var(--text-dim)', fontSize: '0.85rem' }}>
-                Full provenance and lifecycle tracking for manufactured pharmaceutical lots
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <input
-                type="text"
-                placeholder="Search batch ID or drug..."
-                className="input-field"
-                style={{ width: '240px' }}
-                value={batchSearch}
-                onChange={(e) => setBatchSearch(e.target.value)}
-              />
-
-              <select
-                className="input-field"
-                style={{ width: '180px' }}
-                value={batchStatusFilter}
-                onChange={(e) => setBatchStatusFilter(e.target.value)}
-              >
-                <option value="">All Statuses</option>
-                <option value="MANUFACTURED">MANUFACTURED</option>
-                <option value="IN_TRANSIT_TO_DISTRIBUTOR">IN TRANSIT</option>
-                <option value="DELIVERED">DELIVERED</option>
-                <option value="RECALLED">RECALLED</option>
-              </select>
             </div>
           </div>
+        )}
 
-          <div className="glass-panel" style={{ padding: '20px', overflowX: 'auto' }}>
-            {filteredBatches.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-                <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>📦</div>
-                <p>No batches found matching filter criteria.</p>
+        {/* TAB 2: MEDICINE MANAGEMENT */}
+        {activeTab === 'medicines' && (
+          <div className="mfg-section-card">
+            <div className="mfg-card-title-bar">
+              <div>
+                <h2>Medicine Master Catalog</h2>
+                <p style={{ color: '#64748B', fontSize: '0.85rem', margin: '2px 0 0' }}>
+                  Standardized drug definitions registered for {session.user.organizationName}
+                </p>
               </div>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.88rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-dim)' }}>
-                    <th style={{ padding: '12px 14px' }}>Batch Identifier</th>
-                    <th style={{ padding: '12px 14px' }}>Drug / Specification</th>
-                    <th style={{ padding: '12px 14px' }}>Units Available</th>
-                    <th style={{ padding: '12px 14px' }}>Mfg / Expiry</th>
-                    <th style={{ padding: '12px 14px' }}>Status</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredBatches.map((b) => (
-                    <tr
-                      key={b.batchId}
-                      style={{
-                        borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
-                        transition: 'background 0.15s ease',
-                      }}
-                    >
-                      <td style={{ padding: '14px' }}>
-                        <div className="mono" style={{ color: '#00d2b4', fontWeight: 700 }}>
-                          {b.batchId}
-                        </div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                          {b.currentLocation}
-                        </div>
-                      </td>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  placeholder="Search by drug name or generic..."
+                  className="mfg-input"
+                  style={{ width: '280px' }}
+                  value={medicineSearch}
+                  onChange={(e) => setMedicineSearch(e.target.value)}
+                />
+                <button className="btn-mfg-primary" onClick={() => setShowRegisterMedicineModal(true)}>
+                  + Register Medicine
+                </button>
+              </div>
+            </div>
 
-                      <td style={{ padding: '14px' }}>
-                        <div style={{ fontWeight: 600, color: '#f8fafc' }}>{b.drugName}</div>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--text-dim)' }}>
-                          {b.genericName} &bull; {b.dosage}
-                        </div>
-                      </td>
-
-                      <td style={{ padding: '14px' }}>
-                        <span className="mono" style={{ fontWeight: 600 }}>
-                          {b.remainingQuantity.toLocaleString()}
-                        </span>{' '}
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-                          / {b.quantity.toLocaleString()}
-                        </span>
-                      </td>
-
-                      <td style={{ padding: '14px', fontSize: '0.82rem' }}>
-                        <div>Mfg: {new Date(b.manufacturingDate).toLocaleDateString()}</div>
-                        <div style={{ color: new Date(b.expiryDate).getTime() < Date.now() ? '#ef4444' : 'var(--text-dim)' }}>
-                          Exp: {new Date(b.expiryDate).toLocaleDateString()}
-                          {new Date(b.expiryDate).getTime() < Date.now() && ' (EXPIRED)'}
-                        </div>
-                      </td>
-
-                      <td style={{ padding: '14px' }}>
-                        <StatusBadge status={b.currentStatus} />
-                      </td>
-
-                      <td style={{ padding: '14px', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: '8px' }}>
-                          <button
-                            className="btn btn-secondary"
-                            style={{ fontSize: '0.75rem', padding: '6px 10px' }}
-                            onClick={() => setSelectedBatchForQr(b)}
-                          >
-                            📱 QR Label
-                          </button>
-
-                          {b.currentStatus === 'MANUFACTURED' && (
-                            <button
-                              className="btn btn-primary"
-                              style={{ fontSize: '0.75rem', padding: '6px 10px' }}
-                              onClick={() => setDispatchBatchId(b.batchId)}
-                            >
-                              🚚 Dispatch
-                            </button>
-                          )}
-                        </div>
-                      </td>
+            <div className="mfg-table-wrapper">
+              {filteredMedicines.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748B' }}>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🔍</div>
+                  <p style={{ fontSize: '0.95rem' }}>No medicines found matching your search.</p>
+                  <button
+                    className="btn-mfg-secondary"
+                    style={{ marginTop: '12px' }}
+                    onClick={() => setShowRegisterMedicineModal(true)}
+                  >
+                    Register First Medicine
+                  </button>
+                </div>
+              ) : (
+                <table className="mfg-table">
+                  <thead>
+                    <tr>
+                      <th>Medicine ID</th>
+                      <th>Trade Name</th>
+                      <th>Generic Name</th>
+                      <th>Dosage Form</th>
+                      <th>Strength</th>
+                      <th>Packaging</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                  </thead>
+                  <tbody>
+                    {filteredMedicines.map((m) => {
+                      const mId = m.medicineId || m.id || '';
+                      return (
+                        <tr key={mId}>
+                          <td>
+                            <span style={{ fontFamily: 'monospace', color: '#0D9488', fontWeight: 700 }}>
+                              {mId}
+                            </span>
+                          </td>
+                          <td style={{ fontWeight: 600, color: '#183B4E' }}>{m.name}</td>
+                          <td style={{ color: '#64748B' }}>{m.genericName}</td>
+                          <td>
+                            <span className="mfg-badge-info">
+                              {m.dosageForm || 'N/A'}
+                            </span>
+                          </td>
+                          <td style={{ color: '#183B4E' }}>{m.strength || 'Standard'}</td>
+                          <td style={{ color: '#64748B', fontSize: '0.85rem' }}>
+                            {m.packaging || 'Standard Packaging'}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', gap: '8px' }}>
+                              <button
+                                className="btn-mfg-secondary"
+                                style={{ fontSize: '0.78rem', padding: '6px 10px' }}
+                                onClick={() => openEditMedicine(m)}
+                              >
+                                ✏️ Edit
+                              </button>
+                              <button
+                                className="btn-mfg-primary"
+                                style={{ fontSize: '0.78rem', padding: '6px 10px' }}
+                                onClick={() => {
+                                  handleSelectMedicine(m);
+                                  setActiveTab('create-batch');
+                                }}
+                              >
+                                ⚗️ Mint Batch
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* TAB 5: QR VERIFICATION & LABELING CENTER */}
-      {activeTab === 'qr-center' && (
-        <div>
-          <div style={{ marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '1.4rem' }}>QR Verification &amp; Packaging Labels</h2>
-            <p style={{ color: 'var(--text-dim)', fontSize: '0.85rem' }}>
-              Standard GS1-compatible cryptographic QR labels for pharmaceutical packaging inspection
-            </p>
-          </div>
+        {/* TAB 3: CREATE BATCH */}
+        {activeTab === 'create-batch' && (
+          <div style={{ maxWidth: '840px', margin: '0 auto' }}>
+            <div className="mfg-section-card" style={{ padding: '32px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.4rem', margin: 0, color: '#183B4E' }}>Formulate &amp; Mint Medicine Batch</h2>
+                  <p style={{ color: '#64748B', fontSize: '0.85rem', marginTop: '4px' }}>
+                    Create an immutable, traceable pharmaceutical lot verified with cryptographic provenance
+                  </p>
+                </div>
+                <button className="btn-mfg-secondary" onClick={() => setBatchId(generateAutoBatchId())}>
+                  🎲 Generate New Batch ID
+                </button>
+              </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-              gap: '20px',
-            }}
-          >
-            {batches.map((b) => {
-              const verifyUrl = `${window.location.origin}/?verify=${encodeURIComponent(b.batchId)}`;
-              return (
+              {recentlyCreatedBatch && (
                 <div
-                  key={b.batchId}
-                  className="glass-panel"
+                  className="mfg-badge-verified"
                   style={{
-                    padding: '20px',
+                    width: '100%',
+                    padding: '16px 20px',
+                    marginBottom: '24px',
+                    borderRadius: '8px',
                     display: 'flex',
-                    flexDirection: 'column',
                     justifyContent: 'space-between',
+                    alignItems: 'center',
+                    boxSizing: 'border-box',
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <span className="mono" style={{ fontSize: '0.95rem', fontWeight: 700, color: '#00d2b4' }}>
-                        {b.batchId}
-                      </span>
-                      <StatusBadge status={b.currentStatus} />
+                    <div style={{ color: '#166534', fontWeight: 700, fontSize: '0.95rem' }}>
+                      ✓ Batch {recentlyCreatedBatch.batchId} Ready for Labeling!
                     </div>
-
-                    <div style={{ marginTop: '8px', fontSize: '1rem', fontWeight: 600, color: '#f8fafc' }}>
-                      {b.drugName}
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-                      {b.genericName} &bull; {b.dosage}
-                    </div>
-
-                    <div
-                      style={{
-                        background: '#ffffff',
-                        borderRadius: '12px',
-                        padding: '12px',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        margin: '16px auto',
-                        width: '140px',
-                        boxShadow: '0 4px 15px rgba(0, 210, 180, 0.2)',
-                      }}
-                    >
-                      <svg width="116" height="116" viewBox="0 0 200 200" fill="#000000">
-                        <rect x="10" y="10" width="50" height="50" fill="#070a12" rx="4" />
-                        <rect x="20" y="20" width="30" height="30" fill="#ffffff" rx="2" />
-                        <rect x="27" y="27" width="16" height="16" fill="#00d2b4" rx="2" />
-                        <rect x="140" y="10" width="50" height="50" fill="#070a12" rx="4" />
-                        <rect x="150" y="20" width="30" height="30" fill="#ffffff" rx="2" />
-                        <rect x="157" y="27" width="16" height="16" fill="#00d2b4" rx="2" />
-                        <rect x="10" y="140" width="50" height="50" fill="#070a12" rx="4" />
-                        <rect x="20" y="150" width="30" height="30" fill="#ffffff" rx="2" />
-                        <rect x="27" y="157" width="16" height="16" fill="#00d2b4" rx="2" />
-                        <rect x="75" y="75" width="14" height="14" fill="#00b89e" />
-                        <rect x="95" y="95" width="14" height="14" fill="#00d2b4" rx="2" />
-                        <rect x="155" y="175" width="14" height="14" fill="#00d2b4" />
-                      </svg>
-                    </div>
-
-                    <div
-                      style={{
-                        fontSize: '0.72rem',
-                        color: 'var(--text-dim)',
-                        background: 'rgba(0,0,0,0.25)',
-                        padding: '6px 8px',
-                        borderRadius: '6px',
-                        wordBreak: 'break-all',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {verifyUrl}
+                    <div style={{ fontSize: '0.8rem', color: '#166534', marginTop: '2px' }}>
+                      {recentlyCreatedBatch.drugName} &bull; {recentlyCreatedBatch.quantity} units
                     </div>
                   </div>
+                  <button
+                    className="btn-mfg-primary"
+                    style={{ padding: '8px 14px', fontSize: '0.85rem' }}
+                    onClick={() => setSelectedBatchForQr(recentlyCreatedBatch)}
+                  >
+                    📱 Preview &amp; Print QR Label
+                  </button>
+                </div>
+              )}
 
-                  <div style={{ marginTop: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    <button
-                      className="btn btn-primary"
-                      style={{ fontSize: '0.78rem', padding: '8px 10px' }}
-                      onClick={() => setSelectedBatchForQr(b)}
+              <form onSubmit={handleCreateBatch} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {/* Medicine Preset Selector */}
+                <div>
+                  <label className="mfg-label">
+                    Select Registered Medicine Specification
+                  </label>
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+                    <select
+                      className="mfg-input"
+                      style={{ flex: 1 }}
+                      value={selectedMedicineId}
+                      onChange={(e) => onMedicineDropdownChange(e.target.value)}
                     >
-                      🖨️ Print Label
-                    </button>
+                      <option value="">-- Choose from Registered Medicines --</option>
+                      {medicines.map((m) => {
+                        const mId = m.medicineId || m.id || '';
+                        return (
+                          <option key={mId} value={mId}>
+                            {m.name} ({m.genericName}) - {m.strength || m.dosageForm}
+                          </option>
+                        );
+                      })}
+                    </select>
                     <button
-                      className="btn btn-secondary"
-                      style={{ fontSize: '0.78rem', padding: '8px 10px' }}
-                      onClick={() => {
-                        navigator.clipboard?.writeText(verifyUrl);
-                        alert('Verification link copied!');
-                      }}
+                      type="button"
+                      className="btn-mfg-secondary"
+                      onClick={() => setShowRegisterMedicineModal(true)}
                     >
-                      📋 Copy Link
+                      + New Spec
                     </button>
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Batch ID and Facility */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                  <div>
+                    <label className="mfg-label">
+                      Batch Identifier (Global Standard)
+                    </label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0D9488' }}
+                      value={batchId}
+                      onChange={(e) => setBatchId(e.target.value.toUpperCase())}
+                      placeholder="MED-20261015-ABCDE"
+                      required
+                    />
+                    <span style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                      Unique across all supply chain nodes
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="mfg-label">
+                      Production Facility / Cleanroom
+                    </label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      placeholder="Apex Plant 1, Cleanroom Suite C"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Drug Trade Name & Generic Name */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                  <div>
+                    <label className="mfg-label">Drug Trade Name</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={drugName}
+                      onChange={(e) => setDrugName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mfg-label">Generic Name / API</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={genericName}
+                      onChange={(e) => setGenericName(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Strength, Dosage, Packaging */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label className="mfg-label">Strength</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={strength}
+                      onChange={(e) => setStrength(e.target.value)}
+                      placeholder="e.g. 500mg or 10mg/mL"
+                    />
+                  </div>
+                  <div>
+                    <label className="mfg-label">Dosage / Form</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={dosage}
+                      onChange={(e) => setDosage(e.target.value)}
+                      placeholder="e.g. Tablet, IV Infusion"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mfg-label">Packaging</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={packaging}
+                      onChange={(e) => setPackaging(e.target.value)}
+                      placeholder="e.g. 10x10 Blister Pack"
+                    />
+                  </div>
+                </div>
+
+                {/* Quantity, Mfg Date, Expiry Date */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label className="mfg-label">Formulation Units (Quantity)</label>
+                    <input
+                      type="number"
+                      className="mfg-input"
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                      min={1}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mfg-label">Manufacturing Date</label>
+                    <input
+                      type="date"
+                      className="mfg-input"
+                      value={mfgDate}
+                      onChange={(e) => setMfgDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mfg-label">Expiry Date (Must be &gt; Mfg)</label>
+                    <input
+                      type="date"
+                      className="mfg-input"
+                      value={expDate}
+                      onChange={(e) => setExpDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Organization Lock Note */}
+                <div
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: '8px',
+                    background: '#F8FAFC',
+                    border: '1px solid #D9E5EC',
+                    fontSize: '0.82rem',
+                    color: '#64748B',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <span>🔒</span>
+                  <span>
+                    This batch will be anchored to manufacturer{' '}
+                    <strong style={{ color: '#183B4E' }}>{session.user.organizationName}</strong> (
+                    <span style={{ fontFamily: 'monospace', color: '#0D9488' }}>{session.user.organizationId || 'ORG-MFG-01'}</span>). Identity is cryptographically enforced.
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn-mfg-primary"
+                  disabled={submittingBatch}
+                  style={{ marginTop: '8px', padding: '14px', fontSize: '1rem', justifyContent: 'center' }}
+                >
+                  {submittingBatch ? 'Registering Batch on Ledger...' : '✓ Mint Batch & Generate Cryptographic QR'}
+                </button>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* TAB 4: BATCH INVENTORY & TRACKING */}
+        {activeTab === 'batches' && (
+          <div className="mfg-section-card">
+            <div className="mfg-card-title-bar">
+              <div>
+                <h2>Production Batch Inventory</h2>
+                <p style={{ color: '#64748B', fontSize: '0.85rem', margin: '2px 0 0' }}>
+                  Full provenance and lifecycle tracking for manufactured pharmaceutical lots
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  placeholder="Search batch ID or drug..."
+                  className="mfg-input"
+                  style={{ width: '240px' }}
+                  value={batchSearch}
+                  onChange={(e) => setBatchSearch(e.target.value)}
+                />
+
+                <select
+                  className="mfg-input"
+                  style={{ width: '180px' }}
+                  value={batchStatusFilter}
+                  onChange={(e) => setBatchStatusFilter(e.target.value)}
+                >
+                  <option value="">All Statuses</option>
+                  <option value="MANUFACTURED">MANUFACTURED</option>
+                  <option value="IN_TRANSIT_TO_DISTRIBUTOR">IN TRANSIT</option>
+                  <option value="DELIVERED">DELIVERED</option>
+                  <option value="RECALLED">RECALLED</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="mfg-table-wrapper">
+              {filteredBatches.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748B' }}>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>📦</div>
+                  <p>No batches found matching filter criteria.</p>
+                </div>
+              ) : (
+                <table className="mfg-table">
+                  <thead>
+                    <tr>
+                      <th>Batch Identifier</th>
+                      <th>Drug / Specification</th>
+                      <th>Units Available</th>
+                      <th>Mfg / Expiry</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredBatches.map((b) => (
+                      <tr key={b.batchId}>
+                        <td>
+                          <div style={{ fontFamily: 'monospace', color: '#0D9488', fontWeight: 700 }}>
+                            {b.batchId}
+                          </div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                            {b.currentLocation}
+                          </div>
+                        </td>
+
+                        <td>
+                          <div style={{ fontWeight: 600, color: '#183B4E' }}>{b.drugName}</div>
+                          <div style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                            {b.genericName} &bull; {b.dosage}
+                          </div>
+                        </td>
+
+                        <td>
+                          <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#183B4E' }}>
+                            {b.remainingQuantity.toLocaleString()}
+                          </span>{' '}
+                          <span style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                            / {b.quantity.toLocaleString()}
+                          </span>
+                        </td>
+
+                        <td style={{ fontSize: '0.82rem' }}>
+                          <div>Mfg: {new Date(b.manufacturingDate).toLocaleDateString()}</div>
+                          <div style={{ color: new Date(b.expiryDate).getTime() < Date.now() ? '#991B1B' : '#64748B', fontWeight: new Date(b.expiryDate).getTime() < Date.now() ? 700 : 'normal' }}>
+                            Exp: {new Date(b.expiryDate).toLocaleDateString()}
+                            {new Date(b.expiryDate).getTime() < Date.now() && ' (EXPIRED)'}
+                          </div>
+                        </td>
+
+                        <td>
+                          <StatusBadge status={b.currentStatus} />
+                        </td>
+
+                        <td style={{ textAlign: 'right' }}>
+                          <div style={{ display: 'inline-flex', gap: '8px' }}>
+                            <button
+                              className="btn-mfg-secondary"
+                              style={{ fontSize: '0.75rem', padding: '6px 10px' }}
+                              onClick={() => setSelectedBatchForQr(b)}
+                            >
+                              📱 QR Label
+                            </button>
+
+                            {b.currentStatus === 'MANUFACTURED' && (
+                              <button
+                                className="btn-mfg-primary"
+                                style={{ fontSize: '0.75rem', padding: '6px 10px' }}
+                                onClick={() => setDispatchBatchId(b.batchId)}
+                              >
+                                🚚 Dispatch
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: QR VERIFICATION & LABELING CENTER */}
+        {activeTab === 'qr-center' && (
+          <div>
+            <div style={{ marginBottom: '20px' }}>
+              <h2 style={{ fontSize: '1.4rem', color: '#183B4E', margin: '0 0 4px' }}>QR Verification &amp; Packaging Labels</h2>
+              <p style={{ color: '#64748B', fontSize: '0.85rem', margin: 0 }}>
+                Standard GS1-compatible cryptographic QR labels for pharmaceutical packaging inspection
+              </p>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: '20px',
+              }}
+            >
+              {batches.map((b) => {
+                const verifyUrl = `${window.location.origin}/?verify=${encodeURIComponent(b.batchId)}`;
+                return (
+                  <div
+                    key={b.batchId}
+                    className="mfg-card"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <span style={{ fontFamily: 'monospace', fontSize: '0.95rem', fontWeight: 700, color: '#0D9488' }}>
+                          {b.batchId}
+                        </span>
+                        <StatusBadge status={b.currentStatus} />
+                      </div>
+
+                      <div style={{ marginTop: '8px', fontSize: '1rem', fontWeight: 600, color: '#183B4E' }}>
+                        {b.drugName}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '2px' }}>
+                        {b.genericName} &bull; {b.dosage}
+                      </div>
+
+                      <div
+                        style={{
+                          background: '#FFFFFF',
+                          border: '1px solid #D9E5EC',
+                          borderRadius: '8px',
+                          padding: '12px',
+                          display: 'flex',
+                          justifyContent: 'center',
+                          margin: '16px auto',
+                          width: '140px',
+                        }}
+                      >
+                        <svg width="116" height="116" viewBox="0 0 200 200" fill="#183B4E">
+                          <rect x="10" y="10" width="50" height="50" fill="#174A6E" rx="4" />
+                          <rect x="20" y="20" width="30" height="30" fill="#FFFFFF" rx="2" />
+                          <rect x="27" y="27" width="16" height="16" fill="#0D9488" rx="2" />
+                          <rect x="140" y="10" width="50" height="50" fill="#174A6E" rx="4" />
+                          <rect x="150" y="20" width="30" height="30" fill="#FFFFFF" rx="2" />
+                          <rect x="157" y="27" width="16" height="16" fill="#0D9488" rx="2" />
+                          <rect x="10" y="140" width="50" height="50" fill="#174A6E" rx="4" />
+                          <rect x="20" y="150" width="30" height="30" fill="#FFFFFF" rx="2" />
+                          <rect x="27" y="157" width="16" height="16" fill="#0D9488" rx="2" />
+                          <rect x="75" y="75" width="14" height="14" fill="#0F766E" />
+                          <rect x="95" y="95" width="14" height="14" fill="#0D9488" rx="2" />
+                          <rect x="155" y="175" width="14" height="14" fill="#0D9488" />
+                        </svg>
+                      </div>
+
+                      <div
+                        style={{
+                          fontSize: '0.72rem',
+                          color: '#64748B',
+                          background: '#F0F7FA',
+                          border: '1px solid #D9E5EC',
+                          padding: '6px 8px',
+                          borderRadius: '6px',
+                          wordBreak: 'break-all',
+                          textAlign: 'center',
+                        }}
+                      >
+                        {verifyUrl}
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      <button
+                        className="btn-mfg-primary"
+                        style={{ fontSize: '0.78rem', padding: '8px 10px', justifyContent: 'center' }}
+                        onClick={() => setSelectedBatchForQr(b)}
+                      >
+                        🖨️ Print Label
+                      </button>
+                      <button
+                        className="btn-mfg-secondary"
+                        style={{ fontSize: '0.78rem', padding: '8px 10px', justifyContent: 'center' }}
+                        onClick={() => {
+                          navigator.clipboard?.writeText(verifyUrl);
+                          alert('Verification link copied to clipboard!');
+                        }}
+                      >
+                        📋 Copy Link
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </main>
 
       {/* REGISTER MEDICINE MODAL */}
       {showRegisterMedicineModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            backdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setShowRegisterMedicineModal(false)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '520px', width: '100%', padding: '28px' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <h3 style={{ fontSize: '1.25rem', color: '#f8fafc' }}>💊 Register New Medicine Specification</h3>
-              <button
-                onClick={() => setShowRegisterMedicineModal(false)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
-              >
-                &times;
-              </button>
+        <div className="mfg-modal-backdrop" onClick={() => setShowRegisterMedicineModal(false)}>
+          <div className="mfg-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="mfg-modal-header">
+              <h3>💊 Register New Medicine Specification</h3>
+              <button className="mfg-modal-close" onClick={() => setShowRegisterMedicineModal(false)}>✕</button>
             </div>
 
-            <form onSubmit={handleRegisterMedicine} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Drug Trade Name *
-                </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="e.g. Paracetamol Infusion USP"
-                  value={medName}
-                  onChange={(e) => setMedName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Generic Name (API) *
-                </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="e.g. Paracetamol / Acetaminophen"
-                  value={medGenericName}
-                  onChange={(e) => setMedGenericName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <form onSubmit={handleRegisterMedicine}>
+              <div className="mfg-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                    Dosage Form
-                  </label>
+                  <label className="mfg-label">Drug Trade Name *</label>
                   <input
                     type="text"
-                    className="input-field"
-                    placeholder="e.g. Injection, Tablet, Syrup"
-                    value={medDosageForm}
-                    onChange={(e) => setMedDosageForm(e.target.value)}
+                    className="mfg-input"
+                    placeholder="e.g. Paracetamol Infusion USP"
+                    value={medName}
+                    onChange={(e) => setMedName(e.target.value)}
+                    required
                   />
                 </div>
+
                 <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                    Strength
-                  </label>
+                  <label className="mfg-label">Generic Name (API) *</label>
                   <input
                     type="text"
-                    className="input-field"
-                    placeholder="e.g. 500mg, 10mg/mL"
-                    value={medStrength}
-                    onChange={(e) => setMedStrength(e.target.value)}
+                    className="mfg-input"
+                    placeholder="e.g. Paracetamol / Acetaminophen"
+                    value={medGenericName}
+                    onChange={(e) => setMedGenericName(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label className="mfg-label">Dosage Form</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      placeholder="e.g. Injection, Tablet, Syrup"
+                      value={medDosageForm}
+                      onChange={(e) => setMedDosageForm(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mfg-label">Strength</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      placeholder="e.g. 500mg, 10mg/mL"
+                      value={medStrength}
+                      onChange={(e) => setMedStrength(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mfg-label">Standard Packaging</label>
+                  <input
+                    type="text"
+                    className="mfg-input"
+                    placeholder="e.g. 100mL Glass Vial / 10x10 Blister"
+                    value={medPackaging}
+                    onChange={(e) => setMedPackaging(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className="mfg-label">Description / Indications</label>
+                  <textarea
+                    className="mfg-input"
+                    rows={3}
+                    placeholder="Enter therapeutic indications, storage requirements, etc."
+                    value={medDescription}
+                    onChange={(e) => setMedDescription(e.target.value)}
                   />
                 </div>
               </div>
 
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Standard Packaging
-                </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="e.g. 100mL Glass Vial / 10x10 Blister"
-                  value={medPackaging}
-                  onChange={(e) => setMedPackaging(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Description / Indications
-                </label>
-                <textarea
-                  className="input-field"
-                  rows={3}
-                  placeholder="Enter therapeutic indications, storage requirements, etc."
-                  value={medDescription}
-                  onChange={(e) => setMedDescription(e.target.value)}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={registeringMed}>
-                  {registeringMed ? 'Saving Specification...' : '✓ Register Medicine'}
-                </button>
+              <div className="mfg-modal-footer">
                 <button
                   type="button"
-                  className="btn btn-secondary"
-                  style={{ flex: 1 }}
+                  className="btn-mfg-secondary"
                   onClick={() => setShowRegisterMedicineModal(false)}
                 >
                   Cancel
+                </button>
+                <button type="submit" className="btn-mfg-primary" disabled={registeringMed}>
+                  {registeringMed ? 'Saving Specification...' : '✓ Register Medicine'}
                 </button>
               </div>
             </form>
@@ -1500,101 +1385,72 @@ export const ManufacturerPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
       {/* EDIT MEDICINE MODAL */}
       {editingMedicine && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            backdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setEditingMedicine(null)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '500px', width: '100%', padding: '28px' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div className="mfg-modal-backdrop" onClick={() => setEditingMedicine(null)}>
+          <div className="mfg-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="mfg-modal-header">
               <div>
-                <h3 style={{ fontSize: '1.2rem', color: '#f8fafc' }}>✏️ Edit Medicine Details</h3>
-                <div style={{ fontSize: '0.8rem', color: '#00d2b4', marginTop: '2px' }}>
+                <h3>✏️ Edit Medicine Details</h3>
+                <div style={{ fontSize: '0.8rem', color: '#0D9488', marginTop: '2px', fontWeight: 600 }}>
                   {editingMedicine.name} ({editingMedicine.medicineId || editingMedicine.id})
                 </div>
               </div>
-              <button
-                onClick={() => setEditingMedicine(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
-              >
-                &times;
-              </button>
+              <button className="mfg-modal-close" onClick={() => setEditingMedicine(null)}>✕</button>
             </div>
 
-            <form onSubmit={handleUpdateMedicine} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <form onSubmit={handleUpdateMedicine}>
+              <div className="mfg-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label className="mfg-label">Dosage Form</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={editDosageForm}
+                      onChange={(e) => setEditDosageForm(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="mfg-label">Strength</label>
+                    <input
+                      type="text"
+                      className="mfg-input"
+                      value={editStrength}
+                      onChange={(e) => setEditStrength(e.target.value)}
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                    Dosage Form
-                  </label>
+                  <label className="mfg-label">Packaging Specifications</label>
                   <input
                     type="text"
-                    className="input-field"
-                    value={editDosageForm}
-                    onChange={(e) => setEditDosageForm(e.target.value)}
+                    className="mfg-input"
+                    value={editPackaging}
+                    onChange={(e) => setEditPackaging(e.target.value)}
                   />
                 </div>
+
                 <div>
-                  <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                    Strength
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
-                    value={editStrength}
-                    onChange={(e) => setEditStrength(e.target.value)}
+                  <label className="mfg-label">Therapeutic Description / Notes</label>
+                  <textarea
+                    className="mfg-input"
+                    rows={3}
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
                   />
                 </div>
               </div>
 
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Packaging Specifications
-                </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  value={editPackaging}
-                  onChange={(e) => setEditPackaging(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Therapeutic Description / Notes
-                </label>
-                <textarea
-                  className="input-field"
-                  rows={3}
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={savingEditMed}>
-                  {savingEditMed ? 'Updating...' : 'Save Changes'}
-                </button>
+              <div className="mfg-modal-footer">
                 <button
                   type="button"
-                  className="btn btn-secondary"
-                  style={{ flex: 1 }}
+                  className="btn-mfg-secondary"
                   onClick={() => setEditingMedicine(null)}
                 >
                   Cancel
+                </button>
+                <button type="submit" className="btn-mfg-primary" disabled={savingEditMed}>
+                  {savingEditMed ? 'Updating...' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -1604,73 +1460,62 @@ export const ManufacturerPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
       {/* DISPATCH TO DISTRIBUTOR MODAL */}
       {dispatchBatchId && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setDispatchBatchId(null)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '440px', width: '100%', padding: '24px' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 style={{ fontSize: '1.2rem', marginBottom: '8px' }}>🚚 Dispatch Batch: {dispatchBatchId}</h3>
-            <p style={{ color: 'var(--text-dim)', fontSize: '0.8rem', marginBottom: '14px' }}>
-              Hand over batch custody to authorized distributor partner
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="mfg-modal-backdrop" onClick={() => setDispatchBatchId(null)}>
+          <div className="mfg-modal-card" style={{ maxWidth: '460px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="mfg-modal-header">
+              <h3>🚚 Dispatch Batch: {dispatchBatchId}</h3>
+              <button className="mfg-modal-close" onClick={() => setDispatchBatchId(null)}>✕</button>
+            </div>
+
+            <div className="mfg-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <p style={{ color: '#64748B', fontSize: '0.82rem', margin: 0 }}>
+                Hand over batch custody to authorized distributor partner
+              </p>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Dispatch Location</label>
+                <label className="mfg-label">Dispatch Location</label>
                 <input
                   type="text"
-                  className="input-field"
+                  className="mfg-input"
                   value={dispatchLocation}
                   onChange={(e) => setDispatchLocation(e.target.value)}
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Departure Temperature (°C)</label>
+                <label className="mfg-label">Departure Temperature (°C)</label>
                 <input
                   type="number"
                   step="0.1"
-                  className="input-field"
+                  className="mfg-input"
                   value={dispatchTemp}
                   onChange={(e) => setDispatchTemp(Number(e.target.value))}
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Transit Notes / Courier</label>
+                <label className="mfg-label">Transit Notes / Courier</label>
                 <input
                   type="text"
-                  className="input-field"
+                  className="mfg-input"
                   value={dispatchNotes}
                   onChange={(e) => setDispatchNotes(e.target.value)}
                 />
               </div>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                <button
-                  className="btn btn-primary"
-                  style={{ flex: 1 }}
-                  onClick={() => handleDispatch(dispatchBatchId)}
-                >
-                  Confirm Dispatch
-                </button>
-                <button
-                  className="btn btn-secondary"
-                  style={{ flex: 1 }}
-                  onClick={() => setDispatchBatchId(null)}
-                >
-                  Cancel
-                </button>
-              </div>
+            </div>
+
+            <div className="mfg-modal-footer">
+              <button
+                type="button"
+                className="btn-mfg-secondary"
+                onClick={() => setDispatchBatchId(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-mfg-primary"
+                onClick={() => handleDispatch(dispatchBatchId)}
+              >
+                Confirm Dispatch
+              </button>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserRole } from '../types';
+import { ShieldAlertIcon } from './Icons';
 
 interface Props {
   userRole: UserRole;
@@ -17,90 +18,78 @@ export const AccessDenied: React.FC<Props> = ({
   return (
     <div
       style={{
-        minHeight: 'calc(100vh - 160px)',
+        minHeight: 'calc(100vh - 140px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '30px 20px',
+        padding: '32px 20px',
       }}
     >
       <div
-        className="glass-panel"
+        className="pharma-card"
         style={{
-          maxWidth: '520px',
+          maxWidth: '500px',
           width: '100%',
-          padding: '40px 32px',
+          padding: '36px 32px',
           textAlign: 'center',
-          borderRadius: '16px',
-          border: '1px solid rgba(239, 68, 68, 0.35)',
-          background: 'rgba(15, 10, 20, 0.95)',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.7), 0 0 30px rgba(239, 68, 68, 0.1)',
+          borderTop: '4px solid #DC2626',
         }}
       >
         <div
           style={{
-            width: '64px',
-            height: '64px',
-            borderRadius: '50%',
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '2px solid rgba(239, 68, 68, 0.4)',
-            color: '#ef4444',
+            width: '56px',
+            height: '56px',
+            borderRadius: '12px',
+            background: 'var(--status-recalled-bg)',
+            border: '1px solid var(--status-recalled-border)',
+            color: 'var(--status-recalled-text)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '1.8rem',
-            margin: '0 auto 20px',
+            margin: '0 auto 18px',
           }}
         >
-          🛡️
+          <ShieldAlertIcon size={28} />
         </div>
 
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f87171', marginBottom: '8px' }}>
-          Access Denied &bull; 403 Forbidden
+        <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '8px' }}>
+          Access Restricted (403 Forbidden)
         </h1>
 
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5', marginBottom: '24px' }}>
-          Your authenticated institutional role (<strong>{userRole}</strong>) does not have authorization to view or execute operations on this module.
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.55, marginBottom: '22px' }}>
+          Your authenticated institutional role (<strong>{userRole}</strong>) is not authorized to access this supply chain module.
         </p>
 
         <div
           style={{
-            background: 'rgba(0, 0, 0, 0.4)',
+            background: 'var(--bg-subtle)',
             border: '1px solid var(--border-color)',
-            borderRadius: '10px',
-            padding: '16px',
-            marginBottom: '28px',
+            borderRadius: '8px',
+            padding: '14px 16px',
+            marginBottom: '24px',
             fontSize: '0.82rem',
             textAlign: 'left',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <span style={{ color: 'var(--text-dim)' }}>Your Active Role:</span>
-            <span style={{ fontWeight: 700, color: 'var(--primary)' }}>{userRole}</span>
+            <span style={{ color: 'var(--text-dim)' }}>Active Role</span>
+            <span className="mono" style={{ fontWeight: 700, color: 'var(--primary)' }}>{userRole}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <span style={{ color: 'var(--text-dim)' }}>Required Role:</span>
-            <span style={{ fontWeight: 700, color: '#fbbf24' }}>{requiredRole}</span>
+            <span style={{ color: 'var(--text-dim)' }}>Required Role</span>
+            <span className="mono" style={{ fontWeight: 700, color: 'var(--status-pending-text)' }}>{requiredRole}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-dim)' }}>Enforcement Layer:</span>
-            <span style={{ color: 'var(--text-muted)' }}>Backend RBAC Middleware</span>
+            <span style={{ color: 'var(--text-dim)' }}>Enforcement</span>
+            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>RBAC Policy Guard</span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-          <button
-            onClick={onNavigateHome}
-            className="btn btn-primary"
-            style={{ padding: '10px 20px', fontSize: '0.85rem' }}
-          >
-            Go to Your Authorized Portal
+        <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+          <button onClick={onNavigateHome} className="btn btn-primary" style={{ flex: 1 }}>
+            Go to Authorized Portal
           </button>
-          <button
-            onClick={onLogout}
-            className="btn btn-secondary"
-            style={{ padding: '10px 16px', fontSize: '0.85rem' }}
-          >
+          <button onClick={onLogout} className="btn btn-secondary">
             Switch Account
           </button>
         </div>

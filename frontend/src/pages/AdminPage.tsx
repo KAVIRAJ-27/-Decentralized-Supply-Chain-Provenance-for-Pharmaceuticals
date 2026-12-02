@@ -2,6 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { UserSession, Organization, User, AdminActivity, OrganizationType, UserRole } from '../types';
 import { RoleBadge } from '../components/RoleBadge';
+import {
+  LayoutDashboardIcon,
+  BuildingIcon,
+  UsersIcon,
+  ClipboardIcon,
+  ShieldAlertIcon,
+  RefreshIcon,
+  PlusIcon,
+  CloseIcon,
+  CheckCircleIcon,
+  AlertTriangleIcon,
+  ShieldCheckIcon,
+} from '../components/Icons';
 
 interface Props {
   session: UserSession | null;
@@ -16,32 +29,26 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
 
-  // Data states
   const [metrics, setMetrics] = useState<any>(null);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [activities, setActivities] = useState<AdminActivity[]>([]);
 
-  // Search & Filter States: Organizations
   const [orgSearch, setOrgSearch] = useState('');
   const [orgTypeFilter, setOrgTypeFilter] = useState<string>('');
   const [orgStatusFilter, setOrgStatusFilter] = useState<string>('');
 
-  // Search & Filter States: Users
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<string>('');
   const [userActiveFilter, setUserActiveFilter] = useState<string>('');
 
-  // Search: Activities
   const [activitySearch, setActivitySearch] = useState('');
 
-  // Modals
   const [showCreateOrgModal, setShowCreateOrgModal] = useState(false);
   const [showEditOrgModal, setShowEditOrgModal] = useState<Organization | null>(null);
   const [showViewOrgModal, setShowViewOrgModal] = useState<Organization | null>(null);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
 
-  // Form states: New Organization
   const [newOrgName, setNewOrgName] = useState('');
   const [newOrgType, setNewOrgType] = useState<OrganizationType>('MANUFACTURER');
   const [newOrgAddress, setNewOrgAddress] = useState('');
@@ -50,14 +57,12 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [newOrgWallet, setNewOrgWallet] = useState('');
   const [submittingOrg, setSubmittingOrg] = useState(false);
 
-  // Form states: Edit Organization
   const [editOrgName, setEditOrgName] = useState('');
   const [editOrgAddress, setEditOrgAddress] = useState('');
   const [editOrgEmail, setEditOrgEmail] = useState('');
   const [editOrgWallet, setEditOrgWallet] = useState('');
   const [submittingEditOrg, setSubmittingEditOrg] = useState(false);
 
-  // Form states: New User
   const [newUserName, setNewUserName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPassword, setNewUserPassword] = useState('');
@@ -65,12 +70,10 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [newUserOrgId, setNewUserOrgId] = useState('');
   const [submittingUser, setSubmittingUser] = useState(false);
 
-  // Recall dialog (Safety tab)
   const [recallBatchId, setRecallBatchId] = useState('');
   const [recallReason, setRecallReason] = useState('Subpotency detected during post-market surveillance testing');
   const [recalling, setRecalling] = useState(false);
 
-  // Load all initial data
   const loadAdminData = async () => {
     if (!session || session.user.role !== 'ADMIN') return;
     setLoading(true);
@@ -107,10 +110,6 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
     setSuccessBanner(msg);
     setTimeout(() => setSuccessBanner(null), 5000);
   };
-
-  // --------------------------------------------------------------------------
-  // Organization Handlers
-  // --------------------------------------------------------------------------
 
   const handleCreateOrganization = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,7 +181,7 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
     if (
       !confirm(
-        `Are you sure you want to ${actionLabel} '${org.name}'?\n\nNote: Historical supply chain and batch records will remain permanently intact.`
+        `Confirm ${actionLabel} for '${org.name}'? Historical supply chain and batch records will remain intact.`
       )
     ) {
       return;
@@ -196,10 +195,6 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
       setErrorBanner(err.message || 'Failed to change organization status');
     }
   };
-
-  // --------------------------------------------------------------------------
-  // User Handlers
-  // --------------------------------------------------------------------------
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,22 +242,18 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
     }
   };
 
-  // --------------------------------------------------------------------------
-  // Emergency Recall Handler
-  // --------------------------------------------------------------------------
-
   const handleTriggerRecall = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session || !recallBatchId.trim()) return;
 
-    if (!confirm(`Are you certain you want to trigger an irreversible regulatory recall for ${recallBatchId}?`)) {
+    if (!confirm(`Trigger irreversible regulatory recall for ${recallBatchId}?`)) {
       return;
     }
 
     setRecalling(true);
     try {
       await api.recall(session.token, recallBatchId.trim().toUpperCase(), recallReason);
-      showSuccess(`Emergency recall successfully issued for batch ${recallBatchId}.`);
+      showSuccess(`Emergency recall issued for batch ${recallBatchId}.`);
       setRecallBatchId('');
       loadAdminData();
     } catch (err: any) {
@@ -272,23 +263,35 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
     }
   };
 
-  // Unauthenticated view
   if (!session || session.user.role !== 'ADMIN') {
     return (
-      <div style={{ maxWidth: '640px', margin: '60px auto', textAlign: 'center', padding: '36px' }} className="glass-panel">
-        <div style={{ fontSize: '3rem', marginBottom: '12px' }}>⚖️</div>
-        <h2 style={{ fontSize: '1.6rem', marginBottom: '12px' }}>National Drug Regulatory Console</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '24px', lineHeight: 1.5 }}>
-          Access to institutional management, participant accreditation, and system governance is restricted to authenticated Admin personnel.
+      <div style={{ maxWidth: '520px', margin: '72px auto', textAlign: 'center', padding: '36px' }} className="pharma-card">
+        <div
+          style={{
+            width: '52px',
+            height: '52px',
+            borderRadius: '12px',
+            background: 'var(--primary-subtle)',
+            color: 'var(--primary)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 16px',
+          }}
+        >
+          <ShieldCheckIcon size={26} />
+        </div>
+        <h2 style={{ fontSize: '1.35rem', marginBottom: '8px' }}>National Drug Regulatory Console</h2>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '22px', lineHeight: 1.55 }}>
+          Institutional accreditation, user access governance, and emergency recall controls require Admin authentication.
         </p>
         <button className="btn btn-primary" onClick={onOpenLogin}>
-          Sign In as Admin Regulator
+          Sign In as Regulator
         </button>
       </div>
     );
   }
 
-  // Filtered Lists
   const filteredOrgs = organizations.filter((org) => {
     const matchesSearch =
       org.name.toLowerCase().includes(orgSearch.toLowerCase()) ||
@@ -306,8 +309,7 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
       u.email.toLowerCase().includes(userSearch.toLowerCase()) ||
       (u.organizationName && u.organizationName.toLowerCase().includes(userSearch.toLowerCase()));
     const matchesRole = !userRoleFilter || u.role === userRoleFilter;
-    const matchesActive =
-      userActiveFilter === '' ? true : userActiveFilter === 'ACTIVE' ? u.isActive : !u.isActive;
+    const matchesActive = userActiveFilter === '' ? true : userActiveFilter === 'ACTIVE' ? u.isActive : !u.isActive;
     return matchesSearch && matchesRole && matchesActive;
   });
 
@@ -323,789 +325,659 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   });
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '24px 16px' }}>
-      {/* Top Banner Alert System */}
-      {errorBanner && (
-        <div
-          style={{
-            padding: '12px 18px',
-            borderRadius: '10px',
-            marginBottom: '16px',
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1px solid rgba(239, 68, 68, 0.4)',
-            color: '#f87171',
-            fontSize: '0.88rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span>⚠️ {errorBanner}</span>
-          <button
-            onClick={() => setErrorBanner(null)}
-            style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer', fontSize: '1.2rem' }}
-          >
-            &times;
-          </button>
+    <div className="portal-shell">
+      {/* Left Regulatory Sidebar */}
+      <aside className="portal-sidebar">
+        <div className="portal-sidebar-header">
+          <div className="portal-sidebar-badge">
+            <ShieldCheckIcon size={18} />
+          </div>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF' }}>Regulatory Authority</div>
+            <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Governance Console</div>
+          </div>
         </div>
-      )}
 
-      {successBanner && (
-        <div
-          style={{
-            padding: '12px 18px',
-            borderRadius: '10px',
-            marginBottom: '16px',
-            background: 'rgba(16, 185, 129, 0.15)',
-            border: '1px solid rgba(16, 185, 129, 0.4)',
-            color: '#34d399',
-            fontSize: '0.88rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span>✓ {successBanner}</span>
-          <button
-            onClick={() => setSuccessBanner(null)}
-            style={{ background: 'transparent', border: 'none', color: '#34d399', cursor: 'pointer', fontSize: '1.2rem' }}
-          >
-            &times;
-          </button>
+        <ul className="portal-nav-list">
+          <li>
+            <button
+              className={`portal-nav-item ${activeSection === 'overview' ? 'active' : ''}`}
+              onClick={() => setActiveSection('overview')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <LayoutDashboardIcon size={16} /> Overview
+              </span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`portal-nav-item ${activeSection === 'organizations' ? 'active' : ''}`}
+              onClick={() => setActiveSection('organizations')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <BuildingIcon size={16} /> Organizations
+              </span>
+              <span className="portal-nav-pill">{organizations.length}</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`portal-nav-item ${activeSection === 'users' ? 'active' : ''}`}
+              onClick={() => setActiveSection('users')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <UsersIcon size={16} /> User Access
+              </span>
+              <span className="portal-nav-pill">{users.length}</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`portal-nav-item ${activeSection === 'activities' ? 'active' : ''}`}
+              onClick={() => setActiveSection('activities')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <ClipboardIcon size={16} /> Audit Logs
+              </span>
+              <span className="portal-nav-pill">{activities.length}</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`portal-nav-item ${activeSection === 'safety' ? 'danger-active' : ''}`}
+              onClick={() => setActiveSection('safety')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <ShieldAlertIcon size={16} /> Safety &amp; Recalls
+              </span>
+            </button>
+          </li>
+        </ul>
+
+        <div className="portal-sidebar-footer">
+          <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+            Signed In Regulator
+          </div>
+          <div style={{ fontWeight: 600, color: '#F8FAFC', marginTop: '3px' }}>{session.user.name}</div>
+          <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>{session.user.organizationName}</div>
         </div>
-      )}
+      </aside>
 
-      {/* Main Admin Dashboard Container with Sidebar Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: '24px', alignItems: 'flex-start' }}>
-        {/* ================================================================== */}
-        {/* Sidebar Navigation */}
-        {/* ================================================================== */}
-        <aside
-          className="glass-panel"
-          style={{
-            padding: '20px 14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            position: 'sticky',
-            top: '80px',
-          }}
-        >
-          <div style={{ padding: '0 8px 12px', borderBottom: '1px solid var(--border-color)', marginBottom: '8px' }}>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Admin Module
+      {/* Main Workspace */}
+      <main className="portal-main">
+        {errorBanner && (
+          <div className="alert-banner alert-banner-error">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <AlertTriangleIcon size={16} />
+              <span>{errorBanner}</span>
             </div>
-            <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f8fafc', marginTop: '2px' }}>
-              Control Panel
+            <button
+              onClick={() => setErrorBanner(null)}
+              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'inline-flex' }}
+            >
+              <CloseIcon size={15} />
+            </button>
+          </div>
+        )}
+
+        {successBanner && (
+          <div className="alert-banner alert-banner-success">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CheckCircleIcon size={16} />
+              <span>{successBanner}</span>
+            </div>
+            <button
+              onClick={() => setSuccessBanner(null)}
+              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'inline-flex' }}
+            >
+              <CloseIcon size={15} />
+            </button>
+          </div>
+        )}
+
+        {/* OVERVIEW */}
+        {activeSection === 'overview' && (
+          <div>
+            <div className="portal-header">
+              <div>
+                <h1>Regulatory Network Overview</h1>
+                <p>Real-time oversight of accredited supply chain entities, credentials, and ledger batches.</p>
+              </div>
+              <button className="btn btn-secondary" onClick={loadAdminData} disabled={loading}>
+                <RefreshIcon size={15} />
+                {loading ? 'Refreshing...' : 'Refresh Data'}
+              </button>
+            </div>
+
+            <div className="kpi-grid">
+              <div className="kpi-card">
+                <div className="kpi-label">
+                  <span>Accredited Organizations</span>
+                  <BuildingIcon size={16} style={{ color: 'var(--primary)' }} />
+                </div>
+                <div className="kpi-value">{metrics?.organizations?.total ?? organizations.length}</div>
+                <div className="kpi-sub">
+                  <span style={{ color: 'var(--status-verified-text)', fontWeight: 600 }}>
+                    {metrics?.organizations?.active ?? organizations.filter((o) => o.status === 'ACTIVE').length} active
+                  </span>{' '}
+                  &middot; {metrics?.organizations?.inactive ?? organizations.filter((o) => o.status !== 'ACTIVE').length} inactive
+                </div>
+              </div>
+
+              <div className="kpi-card">
+                <div className="kpi-label">
+                  <span>Registered Accounts</span>
+                  <UsersIcon size={16} style={{ color: 'var(--accent-blue)' }} />
+                </div>
+                <div className="kpi-value">{metrics?.users?.total ?? users.length}</div>
+                <div className="kpi-sub">
+                  {metrics?.users?.active ?? users.filter((u) => u.isActive).length} active institutional credentials
+                </div>
+              </div>
+
+              <div className="kpi-card">
+                <div className="kpi-label">
+                  <span>Audit Log Entries</span>
+                  <ClipboardIcon size={16} style={{ color: '#6366F1' }} />
+                </div>
+                <div className="kpi-value">{activities.length}</div>
+                <div className="kpi-sub">Immutable governance events</div>
+              </div>
+
+              <div className="kpi-card">
+                <div className="kpi-label">
+                  <span>Tracked Ledger Batches</span>
+                  <ShieldCheckIcon size={16} style={{ color: 'var(--primary)' }} />
+                </div>
+                <div className="kpi-value" style={{ color: 'var(--primary)' }}>
+                  {metrics?.batchesCount ?? 1}
+                </div>
+                <div className="kpi-sub">Serialized pharmaceutical lots</div>
+              </div>
+            </div>
+
+            <div className="pharma-card" style={{ padding: '22px', marginBottom: '20px' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '14px' }}>
+                Supply Chain Participants by Accreditation Type
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+                {(['MANUFACTURER', 'DISTRIBUTOR', 'PHARMACY', 'HOSPITAL'] as OrganizationType[]).map((type) => {
+                  const count = organizations.filter((o) => o.type === type).length;
+                  return (
+                    <div
+                      key={type}
+                      style={{
+                        background: 'var(--bg-subtle)',
+                        padding: '14px 16px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border-color)',
+                      }}
+                    >
+                      <RoleBadge role={type} />
+                      <div style={{ fontSize: '1.55rem', fontWeight: 800, marginTop: '10px', color: 'var(--text-main)' }}>
+                        {count}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Registered entities</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pharma-card" style={{ padding: '22px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h3 style={{ fontSize: '1rem', fontWeight: 700 }}>Recent Governance Activity</h3>
+                <button
+                  className="btn btn-secondary"
+                  style={{ fontSize: '0.78rem', padding: '6px 12px' }}
+                  onClick={() => setActiveSection('activities')}
+                >
+                  View All Logs
+                </button>
+              </div>
+
+              {activities.length === 0 ? (
+                <p style={{ color: 'var(--text-dim)', fontSize: '0.88rem' }}>No activities logged yet.</p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {activities.slice(0, 5).map((act) => (
+                    <div
+                      key={act.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '12px 14px',
+                        background: 'var(--bg-subtle)',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border-color)',
+                        gap: '12px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span
+                            className={`badge ${
+                              act.action.includes('CREATED') || act.action.includes('ACTIVATED') || act.action.includes('ACCREDITED')
+                                ? 'badge-verified'
+                                : 'badge-pending'
+                            }`}
+                          >
+                            {act.action.replace(/_/g, ' ')}
+                          </span>
+                          <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)' }}>
+                            {act.targetName}
+                          </span>
+                        </div>
+                        {act.details && (
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                            {act.details}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>
+                          {new Date(act.timestamp).toLocaleString()}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>by {act.actorName}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
+        )}
 
-          <button
-            onClick={() => setActiveSection('overview')}
-            className="btn btn-secondary"
-            style={{
-              justifyContent: 'flex-start',
-              padding: '10px 14px',
-              fontSize: '0.85rem',
-              background: activeSection === 'overview' ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-              borderColor: activeSection === 'overview' ? 'var(--primary)' : 'transparent',
-              color: activeSection === 'overview' ? 'var(--primary)' : 'var(--text-muted)',
-            }}
-          >
-            📊 Dashboard Overview
-          </button>
-
-          <button
-            onClick={() => setActiveSection('organizations')}
-            className="btn btn-secondary"
-            style={{
-              justifyContent: 'flex-start',
-              padding: '10px 14px',
-              fontSize: '0.85rem',
-              background: activeSection === 'organizations' ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-              borderColor: activeSection === 'organizations' ? 'var(--primary)' : 'transparent',
-              color: activeSection === 'organizations' ? 'var(--primary)' : 'var(--text-muted)',
-            }}
-          >
-            🏢 Organizations ({organizations.length})
-          </button>
-
-          <button
-            onClick={() => setActiveSection('users')}
-            className="btn btn-secondary"
-            style={{
-              justifyContent: 'flex-start',
-              padding: '10px 14px',
-              fontSize: '0.85rem',
-              background: activeSection === 'users' ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-              borderColor: activeSection === 'users' ? 'var(--primary)' : 'transparent',
-              color: activeSection === 'users' ? 'var(--primary)' : 'var(--text-muted)',
-            }}
-          >
-            👥 User Management ({users.length})
-          </button>
-
-          <button
-            onClick={() => setActiveSection('activities')}
-            className="btn btn-secondary"
-            style={{
-              justifyContent: 'flex-start',
-              padding: '10px 14px',
-              fontSize: '0.85rem',
-              background: activeSection === 'activities' ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-              borderColor: activeSection === 'activities' ? 'var(--primary)' : 'transparent',
-              color: activeSection === 'activities' ? 'var(--primary)' : 'var(--text-muted)',
-            }}
-          >
-            📜 Activity Logs ({activities.length})
-          </button>
-
-          <button
-            onClick={() => setActiveSection('safety')}
-            className="btn btn-secondary"
-            style={{
-              justifyContent: 'flex-start',
-              padding: '10px 14px',
-              fontSize: '0.85rem',
-              background: activeSection === 'safety' ? 'rgba(239, 68, 68, 0.15)' : 'transparent',
-              borderColor: activeSection === 'safety' ? '#ef4444' : 'transparent',
-              color: activeSection === 'safety' ? '#f87171' : 'var(--text-muted)',
-            }}
-          >
-            🚨 Safety &amp; Recalls
-          </button>
-
-          <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--border-color)', fontSize: '0.72rem', color: 'var(--text-dim)', paddingLeft: '8px' }}>
-            Logged in as:<br />
-            <strong style={{ color: '#f8fafc' }}>{session.user.name}</strong>
-          </div>
-        </aside>
-
-        {/* ================================================================== */}
-        {/* Main Content Area */}
-        {/* ================================================================== */}
-        <section>
-          {/* SECTION 1: OVERVIEW */}
-          {activeSection === 'overview' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <div>
-                  <h1 style={{ fontSize: '1.8rem' }}>System Overview</h1>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                    Real-time regulatory telemetry across participants, credentials, and ledger state.
-                  </p>
-                </div>
-                <button className="btn btn-secondary" onClick={loadAdminData} disabled={loading}>
-                  {loading ? 'Refreshing...' : '🔄 Refresh Data'}
-                </button>
+        {/* ORGANIZATIONS */}
+        {activeSection === 'organizations' && (
+          <div>
+            <div className="portal-header">
+              <div>
+                <h1>Accredited Organizations</h1>
+                <p>Manage manufacturers, distributors, retail pharmacies, and hospital networks.</p>
               </div>
-
-              {/* Metric Cards Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-                <div className="glass-panel" style={{ padding: '20px' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Total Organizations</div>
-                  <div style={{ fontSize: '2.2rem', fontWeight: 800, color: '#f8fafc', marginTop: '4px' }}>
-                    {metrics?.organizations?.total ?? organizations.length}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#34d399', marginTop: '4px' }}>
-                    {metrics?.organizations?.active ?? organizations.filter((o) => o.status === 'ACTIVE').length} Active &bull;{' '}
-                    <span style={{ color: '#fbbf24' }}>
-                      {metrics?.organizations?.inactive ?? organizations.filter((o) => o.status !== 'ACTIVE').length} Inactive
-                    </span>
-                  </div>
-                </div>
-
-                <div className="glass-panel" style={{ padding: '20px' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Registered Users</div>
-                  <div style={{ fontSize: '2.2rem', fontWeight: 800, color: '#38bdf8', marginTop: '4px' }}>
-                    {metrics?.users?.total ?? users.length}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#38bdf8', marginTop: '4px' }}>
-                    {metrics?.users?.active ?? users.filter((u) => u.isActive).length} Active Credentials
-                  </div>
-                </div>
-
-                <div className="glass-panel" style={{ padding: '20px' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Administrative Audits</div>
-                  <div style={{ fontSize: '2.2rem', fontWeight: 800, color: '#a855f7', marginTop: '4px' }}>
-                    {activities.length}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>Immutable action logs</div>
-                </div>
-
-                <div className="glass-panel" style={{ padding: '20px' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Ledger Batches</div>
-                  <div style={{ fontSize: '2.2rem', fontWeight: 800, color: '#00d2b4', marginTop: '4px' }}>
-                    {metrics?.batchesCount ?? 1}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#00d2b4', marginTop: '4px' }}>Tracked on blockchain</div>
-                </div>
-              </div>
-
-              {/* Organization Type Distribution Breakdown */}
-              <div className="glass-panel" style={{ padding: '22px', marginBottom: '24px' }}>
-                <h3 style={{ fontSize: '1.1rem', marginBottom: '14px', color: '#f8fafc' }}>
-                  Accredited Supply Chain Participants by Type
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
-                  {(['MANUFACTURER', 'DISTRIBUTOR', 'PHARMACY', 'HOSPITAL'] as OrganizationType[]).map((type) => {
-                    const count = organizations.filter((o) => o.type === type).length;
-                    return (
-                      <div
-                        key={type}
-                        style={{
-                          background: 'rgba(255,255,255,0.02)',
-                          padding: '14px',
-                          borderRadius: '10px',
-                          border: '1px solid var(--border-color)',
-                        }}
-                      >
-                        <RoleBadge role={type} />
-                        <div style={{ fontSize: '1.6rem', fontWeight: 700, marginTop: '8px' }}>{count}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-                          Verified entities
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Recent Administrative Activity Stream */}
-              <div className="glass-panel" style={{ padding: '22px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                  <h3 style={{ fontSize: '1.1rem', color: '#f8fafc' }}>Recent Administrative Activities</h3>
-                  <button
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.75rem', padding: '6px 10px' }}
-                    onClick={() => setActiveSection('activities')}
-                  >
-                    View All Logs &rarr;
-                  </button>
-                </div>
-
-                {activities.length === 0 ? (
-                  <p style={{ color: 'var(--text-dim)', fontSize: '0.9rem' }}>No activities logged yet.</p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {activities.slice(0, 5).map((act) => (
-                      <div
-                        key={act.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '10px 14px',
-                          background: 'rgba(255,255,255,0.02)',
-                          borderRadius: '8px',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          gap: '12px',
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span
-                              style={{
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                background: act.action.includes('CREATED') || act.action.includes('ACTIVATED')
-                                  ? 'rgba(16, 185, 129, 0.15)'
-                                  : 'rgba(245, 158, 11, 0.15)',
-                                color: act.action.includes('CREATED') || act.action.includes('ACTIVATED') ? '#34d399' : '#fbbf24',
-                              }}
-                            >
-                              {act.action.replace(/_/g, ' ')}
-                            </span>
-                            <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{act.targetName}</span>
-                          </div>
-                          {act.details && (
-                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                              {act.details}
-                            </div>
-                          )}
-                        </div>
-                        <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                            {new Date(act.timestamp).toLocaleString()}
-                          </div>
-                          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>by {act.actorName}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <button className="btn btn-primary" onClick={() => setShowCreateOrgModal(true)}>
+                <PlusIcon size={15} /> Accredit Organization
+              </button>
             </div>
-          )}
 
-          {/* SECTION 2: ORGANIZATIONS */}
-          {activeSection === 'organizations' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-                <div>
-                  <h1 style={{ fontSize: '1.8rem' }}>Organization Management</h1>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                    Accredit and manage manufacturers, distributors, pharmacies, and hospital networks.
-                  </p>
-                </div>
-                <button className="btn btn-primary" onClick={() => setShowCreateOrgModal(true)}>
-                  + Add New Organization
-                </button>
-              </div>
-
-              {/* Filters & Search Toolbar */}
-              <div className="glass-panel" style={{ padding: '16px', marginBottom: '20px', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="Search by name, license number, or email..."
-                  value={orgSearch}
-                  onChange={(e) => setOrgSearch(e.target.value)}
-                  style={{ flex: 2, minWidth: '220px' }}
-                />
-
-                <select
-                  className="input-field"
-                  value={orgTypeFilter}
-                  onChange={(e) => setOrgTypeFilter(e.target.value)}
-                  style={{ flex: 1, minWidth: '160px' }}
-                >
-                  <option value="">All Types</option>
-                  <option value="MANUFACTURER">Manufacturer</option>
-                  <option value="DISTRIBUTOR">Distributor</option>
-                  <option value="PHARMACY">Pharmacy</option>
-                  <option value="HOSPITAL">Hospital</option>
-                </select>
-
-                <select
-                  className="input-field"
-                  value={orgStatusFilter}
-                  onChange={(e) => setOrgStatusFilter(e.target.value)}
-                  style={{ flex: 1, minWidth: '140px' }}
-                >
-                  <option value="">All Statuses</option>
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
-                  <option value="SUSPENDED">Suspended</option>
-                </select>
-              </div>
-
-              {/* Organizations Table */}
-              <div className="glass-panel" style={{ padding: '16px', overflowX: 'auto' }}>
-                {filteredOrgs.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-                    <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🏢</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 600 }}>No organizations match the filter criteria.</div>
-                    <div style={{ fontSize: '0.82rem', marginTop: '4px' }}>Try resetting search keywords or status filters.</div>
-                  </div>
-                ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-dim)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                        <th style={{ padding: '12px 14px' }}>Organization</th>
-                        <th style={{ padding: '12px 14px' }}>Type</th>
-                        <th style={{ padding: '12px 14px' }}>License Number</th>
-                        <th style={{ padding: '12px 14px' }}>Contact Email</th>
-                        <th style={{ padding: '12px 14px' }}>Status</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredOrgs.map((org) => {
-                        const isActive = org.status === 'ACTIVE';
-                        return (
-                          <tr
-                            key={org.organizationId}
-                            style={{
-                              borderBottom: '1px solid rgba(255,255,255,0.03)',
-                              transition: 'background 0.15s ease',
-                            }}
-                          >
-                            <td style={{ padding: '14px' }}>
-                              <div style={{ fontWeight: 700, color: '#f8fafc' }}>{org.name}</div>
-                              <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                                {org.organizationId}
-                              </div>
-                            </td>
-                            <td style={{ padding: '14px' }}>
-                              <RoleBadge role={org.type} />
-                            </td>
-                            <td style={{ padding: '14px' }}>
-                              <span className="mono" style={{ color: '#38bdf8' }}>{org.licenseNumber}</span>
-                            </td>
-                            <td style={{ padding: '14px', color: 'var(--text-muted)' }}>
-                              {org.contactEmail}
-                            </td>
-                            <td style={{ padding: '14px' }}>
-                              <span
-                                style={{
-                                  display: 'inline-block',
-                                  padding: '3px 8px',
-                                  borderRadius: '9999px',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  background: isActive ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                  color: isActive ? '#34d399' : '#f87171',
-                                  border: `1px solid ${isActive ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
-                                }}
-                              >
-                                {org.status}
-                              </span>
-                            </td>
-                            <td style={{ padding: '14px', textAlign: 'right' }}>
-                              <div style={{ display: 'inline-flex', gap: '6px' }}>
-                                <button
-                                  className="btn btn-secondary"
-                                  style={{ padding: '4px 8px', fontSize: '0.75rem' }}
-                                  onClick={() => setShowViewOrgModal(org)}
-                                >
-                                  Details
-                                </button>
-                                <button
-                                  className="btn btn-secondary"
-                                  style={{ padding: '4px 8px', fontSize: '0.75rem' }}
-                                  onClick={() => handleOpenEditOrg(org)}
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  className={isActive ? 'btn btn-danger' : 'btn btn-primary'}
-                                  style={{ padding: '4px 10px', fontSize: '0.75rem' }}
-                                  onClick={() => handleToggleOrgStatus(org)}
-                                >
-                                  {isActive ? 'Deactivate' : 'Activate'}
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </div>
+            <div className="pharma-card" style={{ padding: '14px', marginBottom: '18px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Search by name, license number, or email..."
+                value={orgSearch}
+                onChange={(e) => setOrgSearch(e.target.value)}
+                style={{ flex: 2, minWidth: '220px' }}
+              />
+              <select
+                className="input-field"
+                value={orgTypeFilter}
+                onChange={(e) => setOrgTypeFilter(e.target.value)}
+                style={{ flex: 1, minWidth: '150px' }}
+              >
+                <option value="">All Types</option>
+                <option value="MANUFACTURER">Manufacturer</option>
+                <option value="DISTRIBUTOR">Distributor</option>
+                <option value="PHARMACY">Pharmacy</option>
+                <option value="HOSPITAL">Hospital</option>
+              </select>
+              <select
+                className="input-field"
+                value={orgStatusFilter}
+                onChange={(e) => setOrgStatusFilter(e.target.value)}
+                style={{ flex: 1, minWidth: '140px' }}
+              >
+                <option value="">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
             </div>
-          )}
 
-          {/* SECTION 3: USERS */}
-          {activeSection === 'users' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-                <div>
-                  <h1 style={{ fontSize: '1.8rem' }}>User Management</h1>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                    Issue credentials, assign accredited roles, and manage institutional accounts.
-                  </p>
-                </div>
-                <button className="btn btn-primary" onClick={() => setShowCreateUserModal(true)}>
-                  + Add New User
-                </button>
-              </div>
-
-              {/* Filters & Search Toolbar */}
-              <div className="glass-panel" style={{ padding: '16px', marginBottom: '20px', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="Search by user name, work email, or organization..."
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  style={{ flex: 2, minWidth: '220px' }}
-                />
-
-                <select
-                  className="input-field"
-                  value={userRoleFilter}
-                  onChange={(e) => setUserRoleFilter(e.target.value)}
-                  style={{ flex: 1, minWidth: '160px' }}
-                >
-                  <option value="">All Roles</option>
-                  <option value="ADMIN">Admin</option>
-                  <option value="MANUFACTURER">Manufacturer</option>
-                  <option value="DISTRIBUTOR">Distributor</option>
-                  <option value="PHARMACY">Pharmacy</option>
-                  <option value="HOSPITAL">Hospital</option>
-                </select>
-
-                <select
-                  className="input-field"
-                  value={userActiveFilter}
-                  onChange={(e) => setUserActiveFilter(e.target.value)}
-                  style={{ flex: 1, minWidth: '140px' }}
-                >
-                  <option value="">All Access States</option>
-                  <option value="ACTIVE">Active Only</option>
-                  <option value="INACTIVE">Deactivated Only</option>
-                </select>
-              </div>
-
-              {/* Users Table */}
-              <div className="glass-panel" style={{ padding: '16px', overflowX: 'auto' }}>
-                {filteredUsers.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-                    <div style={{ fontSize: '2rem', marginBottom: '8px' }}>👥</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 600 }}>No users found matching query.</div>
-                    <div style={{ fontSize: '0.82rem', marginTop: '4px' }}>Try clearing filters or search parameters.</div>
+            <div className="table-container">
+              {filteredOrgs.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '44px 20px', color: 'var(--text-dim)' }}>
+                  <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                    No organizations match the selected filters
                   </div>
-                ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-dim)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                        <th style={{ padding: '12px 14px' }}>Personnel</th>
-                        <th style={{ padding: '12px 14px' }}>Assigned Role</th>
-                        <th style={{ padding: '12px 14px' }}>Organization</th>
-                        <th style={{ padding: '12px 14px' }}>Status</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredUsers.map((u) => {
-                        const isSelf = u.id === session.user.id;
-                        return (
-                          <tr
-                            key={u.id}
-                            style={{
-                              borderBottom: '1px solid rgba(255,255,255,0.03)',
-                            }}
-                          >
-                            <td style={{ padding: '14px' }}>
-                              <div style={{ fontWeight: 700, color: '#f8fafc' }}>
-                                {u.name} {isSelf && <span style={{ fontSize: '0.7rem', color: '#00d2b4' }}>(You)</span>}
-                              </div>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{u.email}</div>
-                            </td>
-                            <td style={{ padding: '14px' }}>
-                              <RoleBadge role={u.role} />
-                            </td>
-                            <td style={{ padding: '14px' }}>
-                              <div style={{ color: '#e2e8f0' }}>{u.organizationName || 'N/A'}</div>
-                              <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                                {u.organizationId}
-                              </div>
-                            </td>
-                            <td style={{ padding: '14px' }}>
-                              <span
-                                style={{
-                                  display: 'inline-block',
-                                  padding: '3px 8px',
-                                  borderRadius: '9999px',
-                                  fontSize: '0.72rem',
-                                  fontWeight: 700,
-                                  background: u.isActive ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                  color: u.isActive ? '#34d399' : '#f87171',
-                                }}
-                              >
-                                {u.isActive ? 'ACTIVE' : 'DEACTIVATED'}
-                              </span>
-                            </td>
-                            <td style={{ padding: '14px', textAlign: 'right' }}>
-                              {!isSelf && (
-                                <button
-                                  className={u.isActive ? 'btn btn-danger' : 'btn btn-primary'}
-                                  style={{ padding: '4px 10px', fontSize: '0.75rem' }}
-                                  onClick={() => handleToggleUserStatus(u)}
-                                >
-                                  {u.isActive ? 'Deactivate' : 'Activate'}
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 4: ACTIVITY LOGS */}
-          {activeSection === 'activities' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <div>
-                  <h1 style={{ fontSize: '1.8rem' }}>Administrative Audit Trail</h1>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                    Chronological activity log of accreditation, user provisioning, and state modifications.
-                  </p>
-                </div>
-                <input
-                  type="text"
-                  className="input-field"
-                  placeholder="Filter logs by action or entity..."
-                  value={activitySearch}
-                  onChange={(e) => setActivitySearch(e.target.value)}
-                  style={{ maxWidth: '300px' }}
-                />
-              </div>
-
-              <div className="glass-panel" style={{ padding: '16px' }}>
-                {filteredActivities.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-                    No audit records match your query.
+                  <div style={{ fontSize: '0.84rem', marginTop: '4px' }}>
+                    Clear search keywords or filter criteria to view all participants.
                   </div>
-                ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-dim)', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                        <th style={{ padding: '12px 14px' }}>Timestamp</th>
-                        <th style={{ padding: '12px 14px' }}>Action Trigger</th>
-                        <th style={{ padding: '12px 14px' }}>Target Entity</th>
-                        <th style={{ padding: '12px 14px' }}>Details</th>
-                        <th style={{ padding: '12px 14px' }}>Actor</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredActivities.map((act) => (
-                        <tr key={act.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                          <td style={{ padding: '12px 14px', whiteSpace: 'nowrap' }}>
-                            <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-                              {new Date(act.timestamp).toLocaleString()}
-                            </span>
-                          </td>
-                          <td style={{ padding: '12px 14px' }}>
-                            <span
-                              style={{
-                                display: 'inline-block',
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                background: 'rgba(0, 210, 180, 0.1)',
-                                color: '#00d2b4',
-                                border: '1px solid rgba(0, 210, 180, 0.3)',
-                              }}
-                            >
-                              {act.action}
-                            </span>
-                          </td>
-                          <td style={{ padding: '12px 14px' }}>
-                            <div style={{ fontWeight: 600, color: '#f8fafc' }}>{act.targetName}</div>
-                            <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                              {act.targetId}
+                </div>
+              ) : (
+                <table className="pharma-table">
+                  <thead>
+                    <tr>
+                      <th>Organization</th>
+                      <th>Type</th>
+                      <th>License Number</th>
+                      <th>Contact Email</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredOrgs.map((org) => {
+                      const isActive = org.status === 'ACTIVE';
+                      return (
+                        <tr key={org.organizationId}>
+                          <td>
+                            <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{org.name}</div>
+                            <div className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-dim)' }}>
+                              {org.organizationId}
                             </div>
                           </td>
-                          <td style={{ padding: '12px 14px', color: 'var(--text-muted)' }}>
-                            {act.details || 'N/A'}
+                          <td>
+                            <RoleBadge role={org.type} />
                           </td>
-                          <td style={{ padding: '12px 14px' }}>
-                            <div style={{ color: '#e2e8f0', fontSize: '0.8rem' }}>{act.actorName}</div>
-                            <div style={{ fontSize: '0.7rem', color: '#f59e0b' }}>{act.actorRole}</div>
+                          <td>
+                            <span className="mono" style={{ color: 'var(--accent-blue)', fontWeight: 600 }}>
+                              {org.licenseNumber}
+                            </span>
+                          </td>
+                          <td style={{ color: 'var(--text-muted)' }}>{org.contactEmail}</td>
+                          <td>
+                            <span className={`badge ${isActive ? 'badge-verified' : 'badge-recalled'}`}>
+                              {org.status}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', gap: '6px' }}>
+                              <button
+                                className="btn btn-secondary"
+                                style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                                onClick={() => setShowViewOrgModal(org)}
+                              >
+                                Details
+                              </button>
+                              <button
+                                className="btn btn-secondary"
+                                style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                                onClick={() => handleOpenEditOrg(org)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className={isActive ? 'btn btn-danger' : 'btn btn-primary'}
+                                style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                                onClick={() => handleToggleOrgStatus(org)}
+                              >
+                                {isActive ? 'Deactivate' : 'Activate'}
+                              </button>
+                            </div>
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
-          )}
+          </div>
+        )}
 
-          {/* SECTION 5: SAFETY & RECALLS */}
-          {activeSection === 'safety' && (
-            <div>
-              <div style={{ marginBottom: '20px' }}>
-                <h1 style={{ fontSize: '1.8rem', color: '#f87171' }}>Emergency Recall &amp; Safety Protocol</h1>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                  Irrevocably flag tainted or counter medication batches across public verification portals.
-                </p>
+        {/* USERS */}
+        {activeSection === 'users' && (
+          <div>
+            <div className="portal-header">
+              <div>
+                <h1>User Access Management</h1>
+                <p>Issue institutional credentials, assign roles, and revoke compromised accounts.</p>
               </div>
+              <button className="btn btn-primary" onClick={() => setShowCreateUserModal(true)}>
+                <PlusIcon size={15} /> Provision User
+              </button>
+            </div>
 
-              <div
-                className="glass-panel"
-                style={{
-                  padding: '24px',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  background: 'rgba(239, 68, 68, 0.05)',
-                  marginBottom: '24px',
-                }}
+            <div className="pharma-card" style={{ padding: '14px', marginBottom: '18px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Search by personnel name, email, or organization..."
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                style={{ flex: 2, minWidth: '220px' }}
+              />
+              <select
+                className="input-field"
+                value={userRoleFilter}
+                onChange={(e) => setUserRoleFilter(e.target.value)}
+                style={{ flex: 1, minWidth: '150px' }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '1.5rem' }}>🚨</span>
-                  <h3 style={{ fontSize: '1.2rem', color: '#f87171' }}>Issue Regulatory Recall Notice</h3>
+                <option value="">All Roles</option>
+                <option value="ADMIN">Admin</option>
+                <option value="MANUFACTURER">Manufacturer</option>
+                <option value="DISTRIBUTOR">Distributor</option>
+                <option value="PHARMACY">Pharmacy</option>
+                <option value="HOSPITAL">Hospital</option>
+              </select>
+              <select
+                className="input-field"
+                value={userActiveFilter}
+                onChange={(e) => setUserActiveFilter(e.target.value)}
+                style={{ flex: 1, minWidth: '140px' }}
+              >
+                <option value="">All States</option>
+                <option value="ACTIVE">Active Only</option>
+                <option value="INACTIVE">Deactivated Only</option>
+              </select>
+            </div>
+
+            <div className="table-container">
+              {filteredUsers.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '44px 20px', color: 'var(--text-dim)' }}>
+                  No users found matching your query.
                 </div>
-                <p style={{ color: '#fca5a5', fontSize: '0.85rem', marginBottom: '16px' }}>
-                  Broadcasting a recall updates the smart contract ledger, stops hospital dispensations, and alerts inspectors immediately upon scanning.
-                </p>
+              ) : (
+                <table className="pharma-table">
+                  <thead>
+                    <tr>
+                      <th>Personnel</th>
+                      <th>Role</th>
+                      <th>Organization</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredUsers.map((u) => {
+                      const isSelf = u.id === session.user.id;
+                      return (
+                        <tr key={u.id}>
+                          <td>
+                            <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>
+                              {u.name}{' '}
+                              {isSelf && (
+                                <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 700 }}>(You)</span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{u.email}</div>
+                          </td>
+                          <td>
+                            <RoleBadge role={u.role} />
+                          </td>
+                          <td>
+                            <div style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{u.organizationName || 'N/A'}</div>
+                            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+                              {u.organizationId}
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`badge ${u.isActive ? 'badge-verified' : 'badge-recalled'}`}>
+                              {u.isActive ? 'ACTIVE' : 'DEACTIVATED'}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            {!isSelf && (
+                              <button
+                                className={u.isActive ? 'btn btn-danger' : 'btn btn-primary'}
+                                style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                                onClick={() => handleToggleUserStatus(u)}
+                              >
+                                {u.isActive ? 'Deactivate' : 'Activate'}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
 
-                <form onSubmit={handleTriggerRecall} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
-                    <div>
-                      <label style={{ fontSize: '0.75rem', color: '#fca5a5' }}>Target Batch ID</label>
-                      <input
-                        type="text"
-                        className="input-field mono"
-                        placeholder="MED-YYYYMMDD-XXXXX"
-                        value={recallBatchId}
-                        onChange={(e) => setRecallBatchId(e.target.value.toUpperCase())}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label style={{ fontSize: '0.75rem', color: '#fca5a5' }}>Official Recall Rationale</label>
-                      <input
-                        type="text"
-                        className="input-field"
-                        value={recallReason}
-                        onChange={(e) => setRecallReason(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-                  <button
-                    type="submit"
-                    className="btn btn-danger"
-                    disabled={recalling}
-                    style={{ alignSelf: 'flex-start', padding: '10px 24px' }}
-                  >
-                    {recalling ? 'Broadcasting Recall...' : '⚠️ Issue Regulatory Batch Recall'}
-                  </button>
-                </form>
+        {/* AUDIT LOGS */}
+        {activeSection === 'activities' && (
+          <div>
+            <div className="portal-header">
+              <div>
+                <h1>Administrative Audit Trail</h1>
+                <p>Chronological record of accreditation, credential provisioning, and regulatory actions.</p>
+              </div>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Filter logs by action or entity..."
+                value={activitySearch}
+                onChange={(e) => setActivitySearch(e.target.value)}
+                style={{ maxWidth: '280px' }}
+              />
+            </div>
+
+            <div className="table-container">
+              {filteredActivities.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '44px 20px', color: 'var(--text-dim)' }}>
+                  No audit records match your query.
+                </div>
+              ) : (
+                <table className="pharma-table">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Action</th>
+                      <th>Target Entity</th>
+                      <th>Details</th>
+                      <th>Actor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredActivities.map((act) => (
+                      <tr key={act.id}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
+                            {new Date(act.timestamp).toLocaleString()}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="badge badge-info">{act.action.replace(/_/g, ' ')}</span>
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>{act.targetName}</div>
+                          <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+                            {act.targetId}
+                          </div>
+                        </td>
+                        <td style={{ color: 'var(--text-muted)', maxWidth: '340px' }}>{act.details || 'N/A'}</td>
+                        <td>
+                          <div style={{ color: 'var(--text-main)', fontWeight: 600, fontSize: '0.82rem' }}>{act.actorName}</div>
+                          <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', fontWeight: 600 }}>{act.actorRole}</div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* SAFETY & RECALLS */}
+        {activeSection === 'safety' && (
+          <div>
+            <div className="portal-header">
+              <div>
+                <h1 style={{ color: 'var(--status-recalled-text)' }}>Emergency Recall &amp; Safety Command</h1>
+                <p>Irrevocably flag compromised or substandard medication batches across all verification portals.</p>
               </div>
             </div>
-          )}
-        </section>
-      </div>
 
-      {/* ==================================================================== */}
-      {/* MODAL 1: ADD NEW ORGANIZATION */}
-      {/* ==================================================================== */}
+            <div
+              className="pharma-card"
+              style={{
+                padding: '24px',
+                border: '1px solid var(--status-recalled-border)',
+                borderTop: '4px solid #DC2626',
+                maxWidth: '760px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+                <ShieldAlertIcon size={22} style={{ color: '#DC2626' }} />
+                <h3 style={{ fontSize: '1.1rem', color: 'var(--status-recalled-text)' }}>
+                  Issue Regulatory Batch Recall
+                </h3>
+              </div>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', marginBottom: '18px', lineHeight: 1.5 }}>
+                Issuing a recall immediately halts distribution and dispensing on the ledger and surfaces a mandatory quarantine alert on public and mobile verification scans.
+              </p>
+
+              <form onSubmit={handleTriggerRecall} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label className="form-label">Target Batch ID</label>
+                    <input
+                      type="text"
+                      className="input-field mono"
+                      placeholder="MED-YYYYMMDD-XXXXX"
+                      value={recallBatchId}
+                      onChange={(e) => setRecallBatchId(e.target.value.toUpperCase())}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">Official Recall Rationale</label>
+                    <input
+                      type="text"
+                      className="input-field"
+                      value={recallReason}
+                      onChange={(e) => setRecallReason(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-danger-solid"
+                  disabled={recalling}
+                  style={{ alignSelf: 'flex-start', padding: '10px 20px' }}
+                >
+                  <ShieldAlertIcon size={16} />
+                  {recalling ? 'Broadcasting Recall...' : 'Broadcast Regulatory Recall'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* MODAL 1: ADD ORGANIZATION */}
       {showCreateOrgModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(10px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setShowCreateOrgModal(false)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '520px', width: '100%', padding: '28px', background: '#0d1527' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '1.3rem' }}>Accredit New Organization</h2>
-              <button
-                onClick={() => setShowCreateOrgModal(false)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
-              >
-                &times;
+        <div className="modal-backdrop" onClick={() => setShowCreateOrgModal(false)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 style={{ fontSize: '1.15rem' }}>Accredit New Organization</h2>
+              <button onClick={() => setShowCreateOrgModal(false)} className="modal-close-btn">
+                <CloseIcon size={18} />
               </button>
             </div>
 
             <form onSubmit={handleCreateOrganization} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Legal Entity Name</label>
+                <label className="form-label">Legal Entity Name</label>
                 <input
                   type="text"
                   className="input-field"
@@ -1116,9 +988,9 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Organization Type</label>
+                  <label className="form-label">Organization Type</label>
                   <select
                     className="input-field"
                     value={newOrgType}
@@ -1132,11 +1004,11 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Drug Regulatory License</label>
+                  <label className="form-label">Regulatory License</label>
                   <input
                     type="text"
                     className="input-field mono"
-                    placeholder="e.g. MFG-FDA-8832-GMP"
+                    placeholder="MFG-FDA-8832-GMP"
                     value={newOrgLicense}
                     onChange={(e) => setNewOrgLicense(e.target.value.toUpperCase())}
                     required
@@ -1145,7 +1017,7 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Compliance Contact Email</label>
+                <label className="form-label">Compliance Contact Email</label>
                 <input
                   type="email"
                   className="input-field"
@@ -1157,7 +1029,7 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Physical Address / Formulation Facility</label>
+                <label className="form-label">Physical Facility Address</label>
                 <input
                   type="text"
                   className="input-field"
@@ -1169,7 +1041,7 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>EVM Wallet Address (Optional)</label>
+                <label className="form-label">EVM Wallet Address (Optional)</label>
                 <input
                   type="text"
                   className="input-field mono"
@@ -1179,16 +1051,11 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submittingOrg}>
-                  {submittingOrg ? 'Registering...' : '✓ Issue Accreditation'}
+                  {submittingOrg ? 'Registering...' : 'Issue Accreditation'}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ flex: 1 }}
-                  onClick={() => setShowCreateOrgModal(false)}
-                >
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowCreateOrgModal(false)}>
                   Cancel
                 </button>
               </div>
@@ -1197,42 +1064,20 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         </div>
       )}
 
-      {/* ==================================================================== */}
       {/* MODAL 2: EDIT ORGANIZATION */}
-      {/* ==================================================================== */}
       {showEditOrgModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(10px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setShowEditOrgModal(null)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '500px', width: '100%', padding: '28px', background: '#0d1527' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '1.3rem' }}>Edit Organization</h2>
-              <button
-                onClick={() => setShowEditOrgModal(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
-              >
-                &times;
+        <div className="modal-backdrop" onClick={() => setShowEditOrgModal(null)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 style={{ fontSize: '1.15rem' }}>Edit Organization</h2>
+              <button onClick={() => setShowEditOrgModal(null)} className="modal-close-btn">
+                <CloseIcon size={18} />
               </button>
             </div>
 
             <form onSubmit={handleUpdateOrganization} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Entity Name</label>
+                <label className="form-label">Entity Name</label>
                 <input
                   type="text"
                   className="input-field"
@@ -1241,9 +1086,8 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   required
                 />
               </div>
-
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Contact Email</label>
+                <label className="form-label">Contact Email</label>
                 <input
                   type="email"
                   className="input-field"
@@ -1252,9 +1096,8 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   required
                 />
               </div>
-
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Physical Facility Address</label>
+                <label className="form-label">Physical Facility Address</label>
                 <input
                   type="text"
                   className="input-field"
@@ -1263,9 +1106,8 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   required
                 />
               </div>
-
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>EVM Wallet Address</label>
+                <label className="form-label">EVM Wallet Address</label>
                 <input
                   type="text"
                   className="input-field mono"
@@ -1273,17 +1115,11 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   onChange={(e) => setEditOrgWallet(e.target.value)}
                 />
               </div>
-
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submittingEditOrg}>
                   {submittingEditOrg ? 'Saving...' : 'Save Changes'}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ flex: 1 }}
-                  onClick={() => setShowEditOrgModal(null)}
-                >
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowEditOrgModal(null)}>
                   Cancel
                 </button>
               </div>
@@ -1292,123 +1128,72 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         </div>
       )}
 
-      {/* ==================================================================== */}
       {/* MODAL 3: VIEW ORGANIZATION DETAILS */}
-      {/* ==================================================================== */}
       {showViewOrgModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(10px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setShowViewOrgModal(null)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '520px', width: '100%', padding: '28px', background: '#0d1527' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="modal-backdrop" onClick={() => setShowViewOrgModal(null)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <RoleBadge role={showViewOrgModal.type} />
-                <h2 style={{ fontSize: '1.25rem', color: '#f8fafc' }}>{showViewOrgModal.name}</h2>
+                <h2 style={{ fontSize: '1.1rem', margin: 0 }}>{showViewOrgModal.name}</h2>
               </div>
-              <button
-                onClick={() => setShowViewOrgModal(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
-              >
-                &times;
+              <button onClick={() => setShowViewOrgModal(null)} className="modal-close-btn">
+                <CloseIcon size={18} />
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.85rem' }}>
-              <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Organization ID</div>
-                <div className="mono" style={{ color: '#00d2b4', marginTop: '2px' }}>{showViewOrgModal.organizationId}</div>
-              </div>
-
-              <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Regulatory License</div>
-                <div className="mono" style={{ color: '#38bdf8', marginTop: '2px' }}>{showViewOrgModal.licenseNumber}</div>
-              </div>
-
-              <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Physical Facility</div>
-                <div style={{ marginTop: '2px' }}>{showViewOrgModal.address}</div>
-              </div>
-
-              <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Contact Email</div>
-                <div style={{ marginTop: '2px', color: '#e2e8f0' }}>{showViewOrgModal.contactEmail}</div>
-              </div>
-
-              <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>EVM Stamped Wallet</div>
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--primary)', marginTop: '2px', wordBreak: 'break-all' }}>
-                  {showViewOrgModal.walletAddress || 'None provided'}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.84rem' }}>
+              {[
+                { label: 'Organization ID', value: showViewOrgModal.organizationId, mono: true },
+                { label: 'Regulatory License', value: showViewOrgModal.licenseNumber, mono: true },
+                { label: 'Physical Facility', value: showViewOrgModal.address },
+                { label: 'Contact Email', value: showViewOrgModal.contactEmail },
+                { label: 'EVM Wallet Address', value: showViewOrgModal.walletAddress || 'None provided', mono: true },
+                { label: 'Onboarding Date', value: new Date(showViewOrgModal.createdAt).toLocaleString() },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  style={{
+                    background: 'var(--bg-subtle)',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                  }}
+                >
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
+                    {row.label}
+                  </div>
+                  <div
+                    className={row.mono ? 'mono' : undefined}
+                    style={{ marginTop: '2px', color: 'var(--text-main)', fontWeight: 600, wordBreak: 'break-all' }}
+                  >
+                    {row.value}
+                  </div>
                 </div>
-              </div>
-
-              <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Onboarding Date</div>
-                <div style={{ marginTop: '2px' }}>{new Date(showViewOrgModal.createdAt).toLocaleString()}</div>
-              </div>
+              ))}
             </div>
 
-            <button
-              className="btn btn-secondary"
-              style={{ width: '100%', marginTop: '20px' }}
-              onClick={() => setShowViewOrgModal(null)}
-            >
+            <button className="btn btn-secondary" style={{ width: '100%', marginTop: '18px' }} onClick={() => setShowViewOrgModal(null)}>
               Close
             </button>
           </div>
         </div>
       )}
 
-      {/* ==================================================================== */}
-      {/* MODAL 4: ADD NEW USER */}
-      {/* ==================================================================== */}
+      {/* MODAL 4: ADD USER */}
       {showCreateUserModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.8)',
-            backdropFilter: 'blur(10px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setShowCreateUserModal(false)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '500px', width: '100%', padding: '28px', background: '#0d1527' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '1.3rem' }}>Provision User Account</h2>
-              <button
-                onClick={() => setShowCreateUserModal(false)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
-              >
-                &times;
+        <div className="modal-backdrop" onClick={() => setShowCreateUserModal(false)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 style={{ fontSize: '1.15rem' }}>Provision User Account</h2>
+              <button onClick={() => setShowCreateUserModal(false)} className="modal-close-btn">
+                <CloseIcon size={18} />
               </button>
             </div>
 
             <form onSubmit={handleCreateUser} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Full Personnel Name</label>
+                <label className="form-label">Full Personnel Name</label>
                 <input
                   type="text"
                   className="input-field"
@@ -1418,9 +1203,8 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   required
                 />
               </div>
-
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Institutional Work Email</label>
+                <label className="form-label">Institutional Work Email</label>
                 <input
                   type="email"
                   className="input-field"
@@ -1430,9 +1214,8 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   required
                 />
               </div>
-
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Initial Password (min 6 chars)</label>
+                <label className="form-label">Initial Password (min 6 chars)</label>
                 <input
                   type="password"
                   className="input-field"
@@ -1444,9 +1227,9 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
-                  <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>System Role</label>
+                  <label className="form-label">System Role</label>
                   <select
                     className="input-field"
                     value={newUserRole}
@@ -1460,9 +1243,8 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                     <option value="HOSPITAL">Hospital</option>
                   </select>
                 </div>
-
                 <div>
-                  <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Linked Organization</label>
+                  <label className="form-label">Linked Organization</label>
                   <select
                     className="input-field"
                     value={newUserOrgId}
@@ -1478,16 +1260,11 @@ export const AdminPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submittingUser}>
-                  {submittingUser ? 'Provisioning...' : '✓ Provision Account'}
+                  {submittingUser ? 'Provisioning...' : 'Provision Account'}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ flex: 1 }}
-                  onClick={() => setShowCreateUserModal(false)}
-                >
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowCreateUserModal(false)}>
                   Cancel
                 </button>
               </div>

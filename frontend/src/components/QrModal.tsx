@@ -2,6 +2,15 @@ import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { MedicineBatch } from '../types';
 import { api } from '../services/api';
+import {
+  QrCodeIcon,
+  CloseIcon,
+  LockIcon,
+  CopyIcon,
+  DownloadIcon,
+  PrinterIcon,
+  CheckCircleIcon,
+} from './Icons';
 
 interface Props {
   batch: MedicineBatch;
@@ -21,16 +30,12 @@ export const QrModal: React.FC<Props> = ({ batch, onClose, token }) => {
   useEffect(() => {
     let isMounted = true;
 
-    // 1. Generate client-side ISO/IEC 18004 compliant QR code (ECC Level 'H', 4-module quiet zone)
     QRCode.toString(verifyUrl, {
       type: 'svg',
       errorCorrectionLevel: 'H',
       margin: 4,
-      width: 220,
-      color: {
-        dark: '#000000',
-        light: '#FFFFFF',
-      },
+      width: 210,
+      color: { dark: '#0F172A', light: '#FFFFFF' },
     })
       .then((svg) => {
         if (isMounted) setQrSvg(svg);
@@ -40,25 +45,20 @@ export const QrModal: React.FC<Props> = ({ batch, onClose, token }) => {
     QRCode.toDataURL(verifyUrl, {
       errorCorrectionLevel: 'H',
       margin: 4,
-      width: 600, // High-res 300-DPI print grade
-      color: {
-        dark: '#000000',
-        light: '#FFFFFF',
-      },
+      width: 600,
+      color: { dark: '#0F172A', light: '#FFFFFF' },
     })
       .then((dataUrl) => {
         if (isMounted) setQrPngUrl(dataUrl);
       })
       .catch((err) => console.error('Failed to generate client QR PNG', err));
 
-    // 2. Query authoritative backend packaging QR endpoint if token is available
     let activeToken = token;
     if (!activeToken) {
       try {
         const raw = localStorage.getItem('meditrace_session');
         if (raw) {
-          const parsed = JSON.parse(raw);
-          activeToken = parsed.token;
+          activeToken = JSON.parse(raw).token;
         }
       } catch {}
     }
@@ -73,9 +73,7 @@ export const QrModal: React.FC<Props> = ({ batch, onClose, token }) => {
           if (res.printableLabelHtml) setServerLabelHtml(res.printableLabelHtml);
           if (res.digitalSignature) setSignatureInfo(res.digitalSignature);
         })
-        .catch(() => {
-          // Gracefully fallback to client-side rendered ISO/IEC 18004 QR
-        });
+        .catch(() => {});
     }
 
     return () => {
@@ -103,14 +101,14 @@ export const QrModal: React.FC<Props> = ({ batch, onClose, token }) => {
           <title>MediTrace Official Batch Label - ${batch.batchId}</title>
           <style>
             @page { size: auto; margin: 10mm; }
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; color: #111; }
-            .label-box { border: 2px dashed #008775; padding: 24px; max-width: 440px; margin: 0 auto; border-radius: 8px; text-align: center; }
-            .title { font-size: 18px; font-weight: bold; color: #008775; margin-bottom: 4px; }
-            .subtitle { font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; color: #0F172A; }
+            .label-box { border: 2px dashed #0D9488; padding: 24px; max-width: 440px; margin: 0 auto; border-radius: 8px; text-align: center; }
+            .title { font-size: 18px; font-weight: bold; color: #0F766E; margin-bottom: 4px; }
+            .subtitle { font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
             .qr-container { margin: 12px auto; width: 220px; height: 220px; }
-            .batch-id { font-family: monospace; font-size: 16px; font-weight: bold; color: #008775; margin: 10px 0; }
-            .details { text-align: left; margin-top: 14px; font-size: 13px; line-height: 1.6; border-top: 1px solid #ddd; padding-top: 12px; }
-            .security-notice { font-size: 10px; color: #666; margin-top: 14px; border-top: 1px dashed #ccc; padding-top: 8px; }
+            .batch-id { font-family: monospace; font-size: 16px; font-weight: bold; color: #0F766E; margin: 10px 0; }
+            .details { text-align: left; margin-top: 14px; font-size: 13px; line-height: 1.6; border-top: 1px solid #E2E8F0; padding-top: 12px; }
+            .security-notice { font-size: 10px; color: #64748B; margin-top: 14px; border-top: 1px dashed #CBD5E1; padding-top: 8px; }
           </style>
         </head>
         <body>
@@ -179,202 +177,118 @@ export const QrModal: React.FC<Props> = ({ batch, onClose, token }) => {
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.78)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: '20px',
-      }}
-      onClick={onClose}
-    >
+    <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="glass-panel"
-        style={{
-          width: '100%',
-          maxWidth: '480px',
-          background: '#0d1527',
-          border: '1px solid rgba(0, 210, 180, 0.35)',
-          borderRadius: '16px',
-          padding: '28px',
-          textAlign: 'center',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
-        }}
+        className="modal-dialog"
+        style={{ maxWidth: '470px', textAlign: 'center' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-          <h3 style={{ fontSize: '1.2rem', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-            <span>📦</span> Batch Packaging QR Code
-          </h3>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-dim)',
-              fontSize: '1.5rem',
-              cursor: 'pointer',
-              lineHeight: 1,
-            }}
-          >
-            &times;
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <QrCodeIcon size={20} style={{ color: 'var(--primary)' }} />
+            <h3 style={{ fontSize: '1.05rem', margin: 0 }}>GMP Packaging QR Label</h3>
+          </div>
+          <button onClick={onClose} className="modal-close-btn" aria-label="Close modal">
+            <CloseIcon size={18} />
           </button>
         </div>
 
-        {/* High-Contrast Print-Ready ISO/IEC 18004 QR Matrix */}
+        {/* ISO/IEC 18004 QR Matrix */}
         <div
           style={{
-            background: '#ffffff',
+            background: '#FFFFFF',
             borderRadius: '12px',
             padding: '16px',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            margin: '10px auto',
-            boxShadow: '0 8px 32px rgba(0, 210, 180, 0.25)',
+            border: '1px solid var(--border-color)',
+            boxShadow: 'var(--shadow-sm)',
             minWidth: '220px',
             minHeight: '220px',
           }}
         >
           {qrSvg ? (
-            <div
-              id={`batch-qr-${batch.batchId}`}
-              style={{ display: 'inline-block' }}
-              dangerouslySetInnerHTML={{ __html: qrSvg }}
-            />
+            <div id={`batch-qr-${batch.batchId}`} style={{ display: 'inline-block' }} dangerouslySetInnerHTML={{ __html: qrSvg }} />
           ) : qrPngUrl ? (
-            <img src={qrPngUrl} width="220" height="220" alt={`QR ${batch.batchId}`} />
+            <img src={qrPngUrl} width="210" height="210" alt={`QR ${batch.batchId}`} />
           ) : (
-            <div style={{ padding: '40px', color: '#64748b' }}>Generating Scannable Matrix...</div>
+            <div style={{ padding: '40px', color: 'var(--text-dim)', fontSize: '0.84rem' }}>Generating QR Matrix...</div>
           )}
         </div>
 
-        <div style={{ marginTop: '10px' }}>
-          <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: '#00d2b4', letterSpacing: '0.5px' }}>
+        <div style={{ marginTop: '14px' }}>
+          <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--primary)' }}>
             {batch.batchId}
           </div>
-          <div style={{ fontSize: '0.98rem', color: '#f8fafc', marginTop: '4px', fontWeight: 600 }}>
+          <div style={{ fontSize: '0.96rem', color: 'var(--text-main)', marginTop: '4px', fontWeight: 700 }}>
             {batch.drugName} {batch.dosage ? `(${batch.dosage})` : ''}
           </div>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', marginTop: '2px' }}>
-            Mfg: {batch.manufacturerName} &bull; Exp: {new Date(batch.expiryDate).toLocaleDateString()}
+            {batch.manufacturerName} &middot; Exp: {new Date(batch.expiryDate).toLocaleDateString()}
           </div>
         </div>
 
-        {/* Cryptographic Digital Signature & Tamper Evidence Badge */}
         {signatureInfo && (
           <div
             style={{
-              marginTop: '12px',
-              padding: '8px 12px',
-              background: 'rgba(0, 210, 180, 0.08)',
+              marginTop: '14px',
+              padding: '9px 12px',
+              background: 'var(--status-verified-bg)',
               borderRadius: '8px',
-              border: '1px solid rgba(0, 210, 180, 0.25)',
+              border: '1px solid var(--status-verified-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              fontSize: '0.74rem',
+              fontSize: '0.75rem',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#00d2b4', fontWeight: 600 }}>
-              <span>🔒</span> Tamper-Evident HMAC-SHA256
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--status-verified-text)', fontWeight: 700 }}>
+              <LockIcon size={13} />
+              HMAC-SHA256 Signed
             </div>
-            <div className="mono" style={{ color: '#94a3b8' }}>
+            <div className="mono" style={{ color: 'var(--status-verified-text)' }}>
               Key: {signatureInfo.keyId || 'Standard'}
             </div>
           </div>
         )}
 
-        {/* Canonical Public URL Display */}
         <div
           style={{
             marginTop: '12px',
-            padding: '10px',
-            background: 'rgba(0, 0, 0, 0.35)',
+            padding: '10px 12px',
+            background: 'var(--bg-subtle)',
             borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            border: '1px solid var(--border-color)',
             textAlign: 'left',
           }}
         >
-          <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            Canonical Public Verification URL (Zero Confidential Data)
+          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Canonical Public Verification URL
           </div>
-          <div
-            className="mono"
-            style={{
-              fontSize: '0.75rem',
-              color: '#38bdf8',
-              wordBreak: 'break-all',
-              marginTop: '4px',
-            }}
-          >
+          <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--accent-blue)', wordBreak: 'break-all', marginTop: '3px' }}>
             {verifyUrl}
           </div>
         </div>
 
-        {/* Action Button Grid */}
-        <div
-          style={{
-            marginTop: '18px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: '8px',
-          }}
-        >
-          <button
-            className="btn btn-primary"
-            style={{ padding: '8px 10px', fontSize: '0.82rem' }}
-            onClick={handleCopyLink}
-          >
-            {copySuccess ? '✅ Copied!' : '📋 Copy Link'}
+        <div style={{ marginTop: '18px', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+          <button className="btn btn-primary" style={{ fontSize: '0.82rem' }} onClick={handleCopyLink}>
+            {copySuccess ? <CheckCircleIcon size={15} /> : <CopyIcon size={15} />}
+            {copySuccess ? 'Copied Link' : 'Copy Link'}
           </button>
-          <button
-            className="btn btn-secondary"
-            style={{ padding: '8px 10px', fontSize: '0.82rem' }}
-            onClick={handleDownloadSvg}
-            title="Download vector SVG format"
-          >
-            📐 SVG Vector
+          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={handlePrint}>
+            <PrinterIcon size={15} />
+            Print GMP Label
           </button>
-          <button
-            className="btn btn-secondary"
-            style={{ padding: '8px 10px', fontSize: '0.82rem' }}
-            onClick={handleDownloadPng}
-            title="Download high-resolution 300-DPI label PNG"
-          >
-            🖼️ High-Res PNG
+          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={handleDownloadSvg}>
+            <DownloadIcon size={15} />
+            SVG Vector
           </button>
-          <button
-            className="btn btn-secondary"
-            style={{
-              padding: '8px 10px',
-              fontSize: '0.82rem',
-              borderColor: 'rgba(0, 210, 180, 0.45)',
-            }}
-            onClick={handlePrint}
-            title="Print official GS1/GMP batch label"
-          >
-            🖨️ Print Label
+          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={handleDownloadPng}>
+            <DownloadIcon size={15} />
+            300-DPI PNG
           </button>
         </div>
-
-        <button
-          className="btn btn-secondary"
-          style={{
-            width: '100%',
-            marginTop: '10px',
-            padding: '8px 12px',
-            fontSize: '0.85rem',
-          }}
-          onClick={onClose}
-        >
-          Close
-        </button>
       </div>
     </div>
   );

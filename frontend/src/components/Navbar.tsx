@@ -1,6 +1,13 @@
 import React from 'react';
 import { UserSession } from '../types';
 import { RoleBadge } from './RoleBadge';
+import {
+  ShieldCheckIcon,
+  SearchIcon,
+  LayoutDashboardIcon,
+  LogOutIcon,
+  LockIcon,
+} from './Icons';
 
 interface Props {
   activeTab: string;
@@ -17,30 +24,36 @@ export const Navbar: React.FC<Props> = ({
   onLogout,
   onOpenLoginModal,
 }) => {
+  const isVerify = activeTab === 'verify';
+  const isLogin = activeTab === 'login';
+
   return (
     <header
       style={{
         position: 'sticky',
         top: 0,
         zIndex: 100,
-        background: 'rgba(7, 10, 18, 0.85)',
-        backdropFilter: 'blur(16px)',
+        background: '#FFFFFF',
         borderBottom: '1px solid var(--border-color)',
-        padding: '14px 24px',
+        padding: '0 24px',
+        height: '64px',
+        display: 'flex',
+        alignItems: 'center',
+        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
       }}
     >
       <div
         style={{
-          maxWidth: '1280px',
+          maxWidth: '1440px',
+          width: '100%',
           margin: '0 auto',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '16px',
-          flexWrap: 'wrap',
         }}
       >
-        {/* Brand */}
+        {/* Brand Identity */}
         <div
           style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
           onClick={() => setActiveTab('verify')}
@@ -49,91 +62,115 @@ export const Navbar: React.FC<Props> = ({
             style={{
               width: '36px',
               height: '36px',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #00d2b4 0%, #0284c7 100%)',
+              borderRadius: '8px',
+              background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 15px rgba(0, 210, 180, 0.3)',
+              color: '#FFFFFF',
+              boxShadow: '0 2px 6px rgba(13, 148, 136, 0.25)',
             }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#070a12" strokeWidth="2.5">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-            </svg>
+            <ShieldCheckIcon size={20} />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.03em' }}>
-                Medi<span className="gradient-text">Trace</span>
+              <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.025em', color: 'var(--text-main)' }}>
+                Medi<span style={{ color: 'var(--primary)' }}>Trace</span>
               </span>
               <span
                 style={{
                   fontSize: '0.65rem',
-                  padding: '2px 6px',
+                  padding: '2px 7px',
                   borderRadius: '4px',
-                  background: 'rgba(0, 210, 180, 0.1)',
-                  color: '#00d2b4',
-                  border: '1px solid rgba(0, 210, 180, 0.25)',
+                  background: '#F0FDFA',
+                  color: '#0F766E',
+                  border: '1px solid #CCFBF1',
                   fontWeight: 700,
+                  letterSpacing: '0.04em',
                 }}
               >
-                PROVENANCE v1.0
+                DSCSA / GMP
               </span>
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-              Decentralized Pharmaceutical Integrity
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', lineHeight: 1.2 }}>
+              Pharmaceutical Provenance Network
             </div>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
+        {/* Center Navigation */}
         <nav style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
           <button
             onClick={() => setActiveTab('verify')}
-            className="btn btn-secondary"
+            className="btn"
             style={{
-              fontSize: '0.82rem',
+              fontSize: '0.84rem',
               padding: '7px 14px',
-              background: activeTab === 'verify' ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-              borderColor: activeTab === 'verify' ? 'var(--primary)' : 'transparent',
-              color: activeTab === 'verify' ? 'var(--primary)' : 'var(--text-muted)',
+              background: isVerify ? '#F0FDFA' : 'transparent',
+              borderColor: isVerify ? '#99F6E4' : 'transparent',
+              color: isVerify ? '#0F766E' : 'var(--text-muted)',
+              borderRadius: '7px',
+              fontWeight: isVerify ? 700 : 600,
             }}
           >
-            🔍 Public Verify
+            <SearchIcon size={15} />
+            Verify Medicine
           </button>
+
+          {session && (
+            <button
+              onClick={() => setActiveTab(session.user.role.toLowerCase())}
+              className="btn"
+              style={{
+                fontSize: '0.84rem',
+                padding: '7px 14px',
+                background: !isVerify && !isLogin ? '#F0FDFA' : 'transparent',
+                borderColor: !isVerify && !isLogin ? '#99F6E4' : 'transparent',
+                color: !isVerify && !isLogin ? '#0F766E' : 'var(--text-muted)',
+                borderRadius: '7px',
+                fontWeight: !isVerify && !isLogin ? 700 : 600,
+              }}
+            >
+              <LayoutDashboardIcon size={15} />
+              Operations Portal
+            </button>
+          )}
         </nav>
 
-        {/* User Session / Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* Right Session Controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {session ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <button
-                onClick={() => {
-                  const rolePortal = session.user.role.toLowerCase();
-                  setActiveTab(rolePortal);
-                }}
-                className="btn btn-secondary"
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div
                 style={{
-                  fontSize: '0.8rem',
-                  padding: '6px 12px',
-                  background: activeTab !== 'verify' ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-                  borderColor: activeTab !== 'verify' ? 'var(--primary)' : 'var(--border-color)',
-                  color: activeTab !== 'verify' ? 'var(--primary)' : 'var(--text-main)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '5px 10px 5px 12px',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '8px',
                 }}
               >
-                📊 Dashboard
-              </button>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>{session.user.name}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'flex-end', marginTop: '2px' }}>
-                  <RoleBadge role={session.user.role} />
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1.2 }}>
+                    {session.user.name}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', lineHeight: 1.2 }}>
+                    {session.user.organizationName}
+                  </div>
                 </div>
+                <RoleBadge role={session.user.role} />
               </div>
+
               <button
                 onClick={onLogout}
                 className="btn btn-secondary"
-                style={{ fontSize: '0.78rem', padding: '6px 10px' }}
+                style={{ fontSize: '0.8rem', padding: '7px 12px' }}
+                title="Sign out of institutional portal"
               >
+                <LogOutIcon size={15} />
                 Sign Out
               </button>
             </div>
@@ -141,9 +178,10 @@ export const Navbar: React.FC<Props> = ({
             <button
               onClick={onOpenLoginModal}
               className="btn btn-primary"
-              style={{ fontSize: '0.82rem', padding: '8px 16px' }}
+              style={{ fontSize: '0.84rem', padding: '8px 16px' }}
             >
-              Sign In
+              <LockIcon size={15} />
+              Institutional Sign In
             </button>
           )}
         </div>

@@ -18,7 +18,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Search & Filtering state
+  // Search, Filtering & Sorting state
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'EXPIRING' | 'RECALLED'>('ALL');
   const [sortBy, setSortBy] = useState<'EXPIRY_ASC' | 'QTY_DESC' | 'NAME_ASC' | 'BATCH_ID'>('EXPIRY_ASC');
@@ -31,8 +31,12 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   // Delivery receipt confirmation modal state
   const [confirmingDelivery, setConfirmingDelivery] = useState<Delivery | null>(null);
   const [receiptQty, setReceiptQty] = useState<number>(0);
-  const [receiptRemarks, setReceiptRemarks] = useState('Hospital pharmacy inspection completed; tamper seals verified and cold chain intact.');
+  const [hasDiscrepancy, setHasDiscrepancy] = useState(false);
+  const [discrepancyType, setDiscrepancyType] = useState('DAMAGED_PACKAGING');
+  const [discrepancyNotes, setDiscrepancyNotes] = useState('');
   const [receiptLocation, setReceiptLocation] = useState('Central Inpatient Vault - Cold Room 2');
+  const [receiptTemp, setReceiptTemp] = useState<number>(4.2);
+  const [receiptRemarks, setReceiptRemarks] = useState('Hospital pharmacy inspection completed; tamper seals verified and cold chain intact.');
   const [receiptSubmitting, setReceiptSubmitting] = useState(false);
 
   // Inpatient Dispensing modal state
@@ -47,6 +51,29 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [viewingQrBatch, setViewingQrBatch] = useState<MedicineBatch | null>(null);
   const [qrSvg, setQrSvg] = useState<string | null>(null);
   const [loadingQr, setLoadingQr] = useState(false);
+
+  // QR Scanner & Authenticity Verification modal state
+  const [scannerModalOpen, setScannerModalOpen] = useState(false);
+  const [scanBatchInput, setScanBatchInput] = useState('');
+  const [scanningBatch, setScanningBatch] = useState(false);
+  const [scanResult, setScanResult] = useState<any>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+
+  const handleExecuteScanVerify = async (batchIdToVerify?: string) => {
+    const target = (batchIdToVerify || scanBatchInput).trim();
+    if (!target) return;
+    setScanningBatch(true);
+    setScanError(null);
+    setScanResult(null);
+    try {
+      const res = await api.verifyBatch(target);
+      setScanResult(res);
+    } catch (err: any) {
+      setScanError(err.message || 'Batch verification failed. Batch may be unregistered or counterfeit.');
+    } finally {
+      setScanningBatch(false);
+    }
+  };
 
   // Recent in-app clinical administration log (local session tracking)
   const [recentAdministrations, setRecentAdministrations] = useState<Array<{
@@ -111,7 +138,6 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         const details = await api.getBatchDetails(session.token, selectedBatchId);
         setBatchHistory(details.history || []);
       } catch (e) {
-        // Fallback to public verification history if authenticated details endpoint fails
         try {
           const pub = await api.verifyBatch(selectedBatchId);
           setBatchHistory((pub.provenanceHistory as any) || []);
@@ -135,9 +161,10 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
       (b) =>
         b.currentStatus === 'RECEIVED_BY_PHARMACY' ||
         b.currentStatus === 'DISPENSED' ||
-        b.currentOwnerRole === 'HOSPITAL'
+        b.currentOwnerRole === 'HOSPITAL' ||
+        (session?.user?.organizationName && b.currentOwnerName === session.user.organizationName)
     );
-  }, [batches]);
+  }, [batches, session]);
 
   const totalInpatientUnits = useMemo(() => {
     return hospitalStock.reduce((acc, b) => acc + (b.remainingQuantity ?? b.quantity ?? 0), 0);
@@ -192,27 +219,53 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
       });
   }, [hospitalStock, searchQuery, filterCategory, sortBy]);
 
+  // Inventory Table Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
+  const totalPages = Math.max(1, Math.ceil(filteredBatches.length / pageSize));
+  const paginatedBatches = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredBatches.slice(start, start + pageSize);
+  }, [filteredBatches, currentPage, pageSize]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filterCategory, sortBy]);
+
   // Confirm receipt action
   const handleOpenReceiptModal = (delivery: Delivery) => {
     setConfirmingDelivery(delivery);
     setReceiptQty(delivery.quantity);
+    setHasDiscrepancy(false);
+    setDiscrepancyType('DAMAGED_PACKAGING');
+    setDiscrepancyNotes('');
+    setReceiptTemp(delivery.temperatureCelsius ?? 4.2);
   };
 
   const handleConfirmReceipt = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session || !confirmingDelivery) return;
 
+    if (receiptQty <= 0 || receiptQty > confirmingDelivery.quantity) {
+      setErrorMsg(`Received quantity must be between 1 and dispatched quantity (${confirmingDelivery.quantity}).`);
+      return;
+    }
+
     setReceiptSubmitting(true);
     setErrorMsg(null);
     try {
+      const finalRemarks = hasDiscrepancy
+        ? `${receiptRemarks} [DISCREPANCY: ${discrepancyType} - ${discrepancyNotes || 'Flagged on clinical intake'}]`
+        : receiptRemarks;
+
       await api.confirmDeliveryReceipt(session.token, confirmingDelivery.deliveryId, {
         receivedQuantity: Number(receiptQty),
-        remarks: receiptRemarks,
+        remarks: finalRemarks,
         location: receiptLocation,
-        temperatureCelsius: confirmingDelivery.temperatureCelsius ?? 4.2,
+        temperatureCelsius: Number(receiptTemp),
       });
 
-      setSuccessMsg(`Delivery ${confirmingDelivery.deliveryId} confirmed! ${receiptQty} units accepted into Inpatient Dispensary vault.`);
+      setSuccessMsg(`Delivery ${confirmingDelivery.deliveryId} confirmed! ${receiptQty} units accepted into ${receiptLocation}.`);
       setConfirmingDelivery(null);
       await loadHospitalData();
     } catch (err: any) {
@@ -232,6 +285,11 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const handleConfirmDispense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session || !dispenseBatch) return;
+
+    if (dispenseUnits <= 0 || dispenseUnits > dispenseBatch.remainingQuantity) {
+      setErrorMsg(`Units to dispense must be between 1 and available stock (${dispenseBatch.remainingQuantity}).`);
+      return;
+    }
 
     setDispensingSubmitting(true);
     setErrorMsg(null);
@@ -255,7 +313,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         ...prev,
       ]);
 
-      setSuccessMsg(`Administered ${dispenseUnits} units of ${dispenseBatch.drugName} for ${patientMRN}. Inpatient stock balance: ${res.remainingQuantity} units.`);
+      setSuccessMsg(`Administered ${dispenseUnits} units of ${dispenseBatch.drugName} for ${patientMRN}. Inpatient balance: ${res.remainingQuantity} units.`);
       setDispenseBatch(null);
       await loadHospitalData();
     } catch (err: any) {
@@ -392,15 +450,35 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="badge-info">
-              ⛓️ Hardhat Block #31337 Verified
+              ⛓️ Blockchain Node Active
             </span>
             <button className="btn-clinical-secondary" onClick={loadHospitalData} disabled={loading}>
               {loading ? 'Refreshing...' : '🔄 Refresh Data'}
             </button>
-            <button className="btn-clinical-primary" onClick={() => setActiveSubTab('deliveries')}>
-              📦 Inbound Receipts ({pendingDeliveries.length})
+            <button
+              className="btn-clinical-primary"
+              onClick={() => {
+                setScannerModalOpen(true);
+                setScanBatchInput(hospitalStock[0]?.batchId || '');
+                setScanResult(null);
+                setScanError(null);
+              }}
+            >
+              📷 Scan QR
+            </button>
+            <button
+              className="btn-clinical-primary"
+              onClick={() => {
+                if (pendingDeliveries.length > 0) {
+                  handleOpenReceiptModal(pendingDeliveries[0]);
+                } else {
+                  setActiveSubTab('deliveries');
+                }
+              }}
+            >
+              📦 Receive Medicine ({pendingDeliveries.length})
             </button>
           </div>
         </header>
@@ -443,7 +521,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         <div className="hospital-metrics-grid">
           <div className="hospital-card">
             <div className="hospital-card-header">
-              <span className="hospital-card-label">Inpatient Stock Units</span>
+              <span className="hospital-card-label">Received Inpatient Units</span>
               <span style={{ fontSize: '18px' }}>💊</span>
             </div>
             <div className="hospital-card-value">{totalInpatientUnits.toLocaleString()}</div>
@@ -454,7 +532,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
           <div className="hospital-card">
             <div className="hospital-card-header">
-              <span className="hospital-card-label">Pending Inbound Shipments</span>
+              <span className="hospital-card-label">Pending Deliveries</span>
               <span style={{ fontSize: '18px' }}>🚚</span>
             </div>
             <div className="hospital-card-value" style={{ color: pendingDeliveries.length > 0 ? '#92400E' : '#183B4E' }}>
@@ -471,20 +549,20 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
           <div className="hospital-card">
             <div className="hospital-card-header">
-              <span className="hospital-card-label">Verified Authentic Lots</span>
+              <span className="hospital-card-label">Verified Batches</span>
               <span style={{ fontSize: '18px' }}>🛡️</span>
             </div>
             <div className="hospital-card-value" style={{ color: '#166534' }}>
               {verifiedBatchesCount}
             </div>
             <div className="hospital-card-sub">
-              <span className="badge-verified">100% Cryptographically Intact</span>
+              <span className="badge-verified">100% Cryptographically Safe</span>
             </div>
           </div>
 
           <div className="hospital-card">
             <div className="hospital-card-header">
-              <span className="hospital-card-label">Critical Safety Alerts</span>
+              <span className="hospital-card-label">Critical Alerts</span>
               <span style={{ fontSize: '18px' }}>🚨</span>
             </div>
             <div className="hospital-card-value" style={{ color: criticalAlerts.length > 0 ? '#991B1B' : '#183B4E' }}>
@@ -502,7 +580,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
         {/* 4. Tab Views */}
 
-        {/* TAB: OVERVIEW */}
+        {/* TAB 1: CLINICAL OVERVIEW */}
         {activeSubTab === 'overview' && (
           <>
             {/* Quick Actions & Recent Incoming Deliveries */}
@@ -596,7 +674,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                         <th>Medicine &amp; Formulation</th>
                         <th>Inpatient Balance</th>
                         <th>Expiry Date</th>
-                        <th>Provenance State</th>
+                        <th>Verification Status</th>
                         <th>Clinical Action</th>
                       </tr>
                     </thead>
@@ -677,17 +755,17 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
           </>
         )}
 
-        {/* TAB: INBOUND DELIVERIES */}
+        {/* TAB 2: INBOUND DELIVERIES & RECEIPT CONFIRMATION */}
         {activeSubTab === 'deliveries' && (
           <div className="hospital-section-card">
             <div className="hospital-card-title-bar">
-              <h3>📦 Inbound Logistics &amp; Receipt Inspection</h3>
+              <h3>📦 Inbound Logistics &amp; Delivery Receipt Confirmation</h3>
               <span className="badge-info">Explicit Receipt Intake Required</span>
             </div>
 
-            <div style={{ padding: '16px 24px', background: '#F8FAFC', borderBottom: '1px solid #D9E5EC', fontSize: '0.85rem', color: '#64748B' }}>
-              💡 <strong>Clinical Invariant:</strong> Medicine shipments do not automatically enter dispensary stock upon scanning.
-              Hospital receiving staff must explicitly verify packaging condition, confirm received quantities, and submit receipt acknowledgment.
+            <div style={{ padding: '14px 20px', background: '#F8FAFC', borderBottom: '1px solid #D9E5EC', fontSize: '0.84rem', color: '#64748B' }}>
+              💡 <strong>Hospital Invariant:</strong> Delivered medicine shipments do not enter inventory automatically.
+              Hospital staff must explicitly verify packaging condition, confirm received quantities, record discrepancies if any, and confirm receipt.
             </div>
 
             {deliveries.length === 0 ? (
@@ -705,8 +783,8 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                       <th>Sender Carrier</th>
                       <th>Quantity</th>
                       <th>Cold-Chain Sensor</th>
-                      <th>Status</th>
-                      <th>Action / Confirmation</th>
+                      <th>Delivery Status</th>
+                      <th>Receipt Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -767,17 +845,17 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
           </div>
         )}
 
-        {/* TAB: INVENTORY */}
+        {/* TAB 3: COMPLETE MEDICINE INVENTORY */}
         {activeSubTab === 'inventory' && (
           <div className="hospital-section-card">
             <div className="hospital-card-title-bar">
-              <h3>💊 Complete Hospital Medication Inventory</h3>
+              <h3>💊 Medicine Inventory Ledger</h3>
               <div style={{ display: 'flex', gap: '10px' }}>
-                <span className="badge-info">{filteredBatches.length} Formulations Listed</span>
+                <span className="badge-info">{filteredBatches.length} Batches Listed</span>
               </div>
             </div>
 
-            {/* Filter & Search Bar */}
+            {/* Filter, Search & Sorter Bar */}
             <div className="hospital-filter-bar">
               <input
                 type="text"
@@ -804,10 +882,10 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
               >
-                <option value="EXPIRY_ASC">Sort by Expiry Date (Earliest First)</option>
-                <option value="QTY_DESC">Sort by Available Stock (Highest First)</option>
-                <option value="NAME_ASC">Sort by Medicine Name (A-Z)</option>
-                <option value="BATCH_ID">Sort by Batch ID</option>
+                <option value="EXPIRY_ASC">Sort: Expiry Date (Earliest First)</option>
+                <option value="QTY_DESC">Sort: Available Stock (Highest First)</option>
+                <option value="NAME_ASC">Sort: Medicine Name (A-Z)</option>
+                <option value="BATCH_ID">Sort: Batch ID</option>
               </select>
             </div>
 
@@ -817,14 +895,14 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                 <p style={{ fontSize: '0.85rem' }}>Try clearing filters or checking inbound delivery status.</p>
               </div>
             ) : (
-              <div className="hospital-table-wrapper">
+              <>
+                <div className="hospital-table-wrapper">
                 <table className="hospital-table">
                   <thead>
                     <tr>
                       <th>Batch ID</th>
-                      <th>Medicine Name &amp; Strength</th>
-                      <th>Available Units</th>
-                      <th>Manufacturing Date</th>
+                      <th>Medicine Name</th>
+                      <th>Quantity (Available / Total)</th>
                       <th>Expiry Date</th>
                       <th>Verification Status</th>
                       <th>Delivery / Custody</th>
@@ -832,7 +910,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredBatches.map((b) => {
+                    {paginatedBatches.map((b) => {
                       const isExpired = new Date(b.expiryDate).getTime() < Date.now();
                       const daysToExpiry = Math.ceil((new Date(b.expiryDate).getTime() - Date.now()) / (1000 * 3600 * 24));
                       const percentLeft = Math.round(((b.remainingQuantity ?? b.quantity) / b.quantity) * 100);
@@ -864,17 +942,16 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                               />
                             </div>
                           </td>
-                          <td style={{ fontSize: '0.8rem', color: '#64748B' }}>
-                            {new Date(b.manufacturingDate).toLocaleDateString()}
-                          </td>
                           <td>
                             <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>
                               {new Date(b.expiryDate).toLocaleDateString()}
                             </div>
                             {isExpired ? (
                               <span className="badge-alert">Expired</span>
+                            ) : daysToExpiry <= 30 ? (
+                              <span className="badge-pending">⚠️ {daysToExpiry}d left</span>
                             ) : daysToExpiry <= 90 ? (
-                              <span className="badge-pending">{daysToExpiry} days left</span>
+                              <span className="badge-pending">⏳ {daysToExpiry}d left</span>
                             ) : (
                               <span className="badge-verified">Safe</span>
                             )}
@@ -928,11 +1005,50 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   </tbody>
                 </table>
               </div>
-            )}
-          </div>
-        )}
 
-        {/* TAB: TRACEABILITY JOURNEY */}
+              {/* Inventory Pagination Controls */}
+              {filteredBatches.length > pageSize && (
+                <div className="hospital-pagination">
+                  <div className="hospital-pagination-info">
+                    Showing {(currentPage - 1) * pageSize + 1} to{' '}
+                    {Math.min(currentPage * pageSize, filteredBatches.length)} of {filteredBatches.length} batches
+                  </div>
+                  <div className="hospital-pagination-actions">
+                    <button
+                      className="hospital-pagination-btn"
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    >
+                      ← Previous
+                    </button>
+                    {Array.from({ length: totalPages }).map((_, idx) => {
+                      const pageNum = idx + 1;
+                      return (
+                        <button
+                          key={pageNum}
+                          className={`hospital-pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                          onClick={() => setCurrentPage(pageNum)}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+                    <button
+                      className="hospital-pagination-btn"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+        {/* TAB 4: TRACEABILITY JOURNEY (Manufacturer -> Distributor -> Hospital) */}
         {activeSubTab === 'traceability' && (
           <div className="hospital-section-card">
             <div className="hospital-card-title-bar">
@@ -955,7 +1071,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
             {selectedBatchId && (
               <div style={{ padding: '24px' }}>
-                {/* 3-Step Supply Chain Visualizer */}
+                {/* 3-Step Supply Chain Visualizer: Manufacturer -> Distributor -> Hospital */}
                 <div className="hospital-journey-steps">
                   <div className="hospital-journey-step completed">
                     <div className="hospital-journey-bubble">🏭</div>
@@ -966,7 +1082,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                   <div className="hospital-journey-step completed">
                     <div className="hospital-journey-bubble">🚚</div>
                     <div className="hospital-journey-step-title">Distributor</div>
-                    <div className="hospital-journey-step-sub">Cold-Chain Monitored (4.2°C)</div>
+                    <div className="hospital-journey-step-sub">Cold-Chain Monitored</div>
                   </div>
 
                   <div className="hospital-journey-step active">
@@ -1041,7 +1157,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
           </div>
         )}
 
-        {/* TAB: RECALL & SAFETY ALERTS */}
+        {/* TAB 5: RECALL & SUSPICIOUS-BATCH ALERTS */}
         {activeSubTab === 'alerts' && (
           <div className="hospital-section-card">
             <div className="hospital-card-title-bar">
@@ -1122,7 +1238,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
           </div>
         )}
 
-        {/* TAB: INPATIENT DISPENSING LOG */}
+        {/* TAB 6: INPATIENT DISPENSING */}
         {activeSubTab === 'dispense' && (
           <div className="hospital-section-card">
             <div className="hospital-card-title-bar">
@@ -1131,7 +1247,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
             </div>
 
             <div style={{ padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
                 <p style={{ margin: 0, fontSize: '0.88rem', color: '#64748B' }}>
                   Record medication administration directly against verified patient Hospital Medical Record Numbers (MRN).
                 </p>
@@ -1191,7 +1307,7 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
         {/* 5. Modals */}
 
-        {/* RECEIPT CONFIRMATION MODAL */}
+        {/* RECEIPT CONFIRMATION MODAL WITH DISCREPANCY RECORDING */}
         {confirmingDelivery && (
           <div className="hospital-modal-backdrop">
             <div className="hospital-modal-card">
@@ -1222,6 +1338,41 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                     />
                   </div>
 
+                  {/* Discrepancy Recording Option */}
+                  <div style={{ background: '#F8FAFC', border: '1px solid #D9E5EC', borderRadius: '8px', padding: '12px', marginBottom: '14px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600, color: '#183B4E' }}>
+                      <input
+                        type="checkbox"
+                        checked={hasDiscrepancy}
+                        onChange={(e) => setHasDiscrepancy(e.target.checked)}
+                      />
+                      <span>Report Delivery Discrepancy (Damaged/Missing/Temp Excursion)</span>
+                    </label>
+
+                    {hasDiscrepancy && (
+                      <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <select
+                          className="hospital-form-control"
+                          value={discrepancyType}
+                          onChange={(e) => setDiscrepancyType(e.target.value)}
+                        >
+                          <option value="DAMAGED_PACKAGING">Damaged Outer Packaging</option>
+                          <option value="QUANTITY_SHORTFALL">Quantity Shortfall / Units Missing</option>
+                          <option value="TEMPERATURE_EXCURSION">Cold Chain Temperature Deviation</option>
+                          <option value="TAMPER_SEAL_BROKEN">Broken Tamper Evident Seal</option>
+                        </select>
+
+                        <input
+                          type="text"
+                          className="hospital-form-control"
+                          placeholder="Discrepancy notes for clinical regulatory audit..."
+                          value={discrepancyNotes}
+                          onChange={(e) => setDiscrepancyNotes(e.target.value)}
+                        />
+                      </div>
+                    )}
+                  </div>
+
                   <div className="hospital-form-group">
                     <label>Receiving Storage Ward / Vault Location</label>
                     <select
@@ -1234,6 +1385,18 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                       <option value="Emergency Department Controlled Drug Safe">Emergency Department Controlled Drug Safe</option>
                       <option value="Oncology Ward Specialized Refrigerator">Oncology Ward Specialized Refrigerator</option>
                     </select>
+                  </div>
+
+                  <div className="hospital-form-group">
+                    <label>Inspected Storage Temperature (°C)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      className="hospital-form-control"
+                      value={receiptTemp}
+                      onChange={(e) => setReceiptTemp(Number(e.target.value))}
+                      required
+                    />
                   </div>
 
                   <div className="hospital-form-group">
@@ -1371,6 +1534,154 @@ export const HospitalPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
               <div className="hospital-modal-footer" style={{ justifyContent: 'center' }}>
                 <button className="btn-clinical-primary" onClick={() => setViewingQrBatch(null)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* QR SCANNER & ON-CHAIN AUTHENTICITY VERIFICATION MODAL */}
+        {scannerModalOpen && (
+          <div className="hospital-modal-backdrop">
+            <div className="hospital-modal-card" style={{ maxWidth: '540px' }}>
+              <div className="hospital-modal-header">
+                <h3>📷 QR Scanner &amp; Lot Authenticity Verification</h3>
+                <button className="hospital-modal-close" onClick={() => setScannerModalOpen(false)}>✕</button>
+              </div>
+
+              <div className="hospital-modal-body">
+                {/* Clinical Camera Viewfinder Simulation */}
+                <div className="hospital-scanner-box">
+                  <div className="hospital-scanner-viewfinder">
+                    <div className="hospital-scanner-line" />
+                    <span style={{ fontSize: '42px', opacity: 0.85 }}>📷</span>
+                  </div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#183B4E' }}>
+                    Optical QR Camera Scanner
+                  </div>
+                  <p style={{ margin: '4px 0 0', fontSize: '0.76rem', color: '#64748B' }}>
+                    Align medicine packaging 2D data-matrix or QR code in front of device camera to verify cryptographic provenance.
+                  </p>
+                </div>
+
+                {/* Batch ID Input / Manual Scan fallback */}
+                <div className="hospital-form-group">
+                  <label>Scanned Batch ID or Cryptographic QR URL</label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      className="hospital-form-control"
+                      placeholder="e.g. MED-20261015-APX01"
+                      value={scanBatchInput}
+                      onChange={(e) => setScanBatchInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn-clinical-primary"
+                      disabled={scanningBatch || !scanBatchInput.trim()}
+                      onClick={() => handleExecuteScanVerify()}
+                    >
+                      {scanningBatch ? 'Verifying...' : 'Verify Lot'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick select chips for current hospital stock */}
+                {hospitalStock.length > 0 && (
+                  <div style={{ marginBottom: '14px' }}>
+                    <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600, textTransform: 'uppercase' }}>
+                      Sample Active Inpatient Batches:
+                    </div>
+                    <div className="hospital-batch-chips">
+                      {hospitalStock.slice(0, 4).map((b) => (
+                        <button
+                          key={b.batchId}
+                          type="button"
+                          className="hospital-chip"
+                          onClick={() => {
+                            setScanBatchInput(b.batchId);
+                            handleExecuteScanVerify(b.batchId);
+                          }}
+                        >
+                          {b.batchId} ({b.drugName.split(' ')[0]})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Scan Error Message */}
+                {scanError && (
+                  <div className="badge-alert" style={{ width: '100%', padding: '10px 14px', boxSizing: 'border-box', marginBottom: '12px' }}>
+                    ⚠️ {scanError}
+                  </div>
+                )}
+
+                {/* Scan Results Card */}
+                {scanResult && (
+                  <div className="hospital-scan-result-card">
+                    <div className="hospital-scan-badge-row">
+                      {scanResult.isRecalled ? (
+                        <span className="badge-alert">🚨 RECALLED LOT - DO NOT ADMINISTER</span>
+                      ) : scanResult.isExpired ? (
+                        <span className="badge-alert">⚠️ EXPIRED LOT</span>
+                      ) : scanResult.verified ? (
+                        <span className="badge-verified">✓ Verified Authentic Blockchain Lot</span>
+                      ) : (
+                        <span className="badge-alert">⚠️ Unverified Lot</span>
+                      )}
+                      <span className="badge-info">⛓️ On-Chain Verified</span>
+                    </div>
+
+                    <div style={{ fontWeight: 700, fontSize: '1rem', color: '#183B4E', marginBottom: '4px' }}>
+                      {scanResult.drugName} {scanResult.dosage && `(${scanResult.dosage})`}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: '#64748B', marginBottom: '8px' }}>
+                      Batch ID: <strong style={{ color: '#0D9488', fontFamily: 'monospace' }}>{scanResult.batchId}</strong> &bull; Mfg: <strong>{scanResult.manufacturerName}</strong>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.78rem', background: '#F8FAFC', padding: '10px', borderRadius: '6px', border: '1px solid #D9E5EC' }}>
+                      <div>
+                        <span style={{ color: '#64748B' }}>Expiry Date:</span>{' '}
+                        <strong style={{ color: '#183B4E' }}>{scanResult.expiryDate ? new Date(scanResult.expiryDate).toLocaleDateString() : 'N/A'}</strong>
+                      </div>
+                      <div>
+                        <span style={{ color: '#64748B' }}>Current Handler:</span>{' '}
+                        <strong style={{ color: '#183B4E' }}>{scanResult.currentCustodianRole || 'HOSPITAL'}</strong>
+                      </div>
+                      <div>
+                        <span style={{ color: '#64748B' }}>Storage Temp:</span>{' '}
+                        <strong style={{ color: '#0D9488' }}>
+                          {scanResult.temperatureCelsius !== undefined ? `❄️ ${scanResult.temperatureCelsius}°C` : 'Ambient (Controlled)'}
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: '#64748B' }}>Integrity Seal:</span>{' '}
+                        <strong style={{ color: '#166534' }}>Tamper-Evident Intact</strong>
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: '12px', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        className="btn-clinical-secondary"
+                        style={{ fontSize: '0.78rem', padding: '6px 10px' }}
+                        onClick={() => {
+                          setSelectedBatchId(scanResult.batchId);
+                          setActiveSubTab('traceability');
+                          setScannerModalOpen(false);
+                        }}
+                      >
+                        Inspect Traceability Journey
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="hospital-modal-footer">
+                <button type="button" className="btn-clinical-secondary" onClick={() => setScannerModalOpen(false)}>
                   Close
                 </button>
               </div>

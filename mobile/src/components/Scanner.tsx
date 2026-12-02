@@ -481,7 +481,6 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
 
   return (
     <div style={{ padding: '16px', maxWidth: '460px', margin: '0 auto', textAlign: 'center' }}>
-      {/* Hidden Offscreen Canvas for jsQR Frame Decoding */}
       <canvas ref={canvasRef} style={{ display: 'none' }} />
 
       {/* Top Navigation */}
@@ -492,147 +491,138 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
             onCancel();
           }}
           style={{
-            background: 'rgba(255,255,255,0.08)',
-            border: 'none',
-            color: '#f8fafc',
-            padding: '8px 14px',
+            background: '#FFFFFF',
+            border: '1px solid var(--border)',
+            color: 'var(--text-main)',
+            padding: '7px 12px',
             borderRadius: '8px',
-            fontSize: '0.82rem',
+            fontSize: '0.8rem',
             cursor: 'pointer',
+            fontWeight: 600,
+          }}
+        >
+          ← Back
+        </button>
+        <span
+          style={{
+            fontSize: '0.72rem',
+            color: isCameraActive ? '#059669' : 'var(--text-dim)',
             fontWeight: 700,
           }}
         >
-          ← Back to Home
-        </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span
-            style={{
-              fontSize: '0.75rem',
-              color: isCameraActive ? '#00d2b4' : '#94a3b8',
-              fontWeight: 700,
-            }}
-          >
-            {isCameraActive ? '● LIVE SCANNER' : '○ STANDBY'}
-          </span>
-        </div>
+          {isCameraActive ? '● LIVE SCANNER' : '○ STANDBY'}
+        </span>
       </div>
 
-      <h1 style={{ fontSize: '1.3rem', fontWeight: 800 }}>Scan Medicine QR</h1>
+      <h1 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)' }}>Scan Medicine QR</h1>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '14px' }}>
-        Point your camera at the packaging QR code to verify blockchain provenance
+        Point your camera at the packaging QR matrix to verify provenance
       </p>
 
-      {/* Camera Software / Selection Notice */}
       {cameraNotice && (
         <div
           style={{
-            background: 'rgba(56, 189, 248, 0.12)',
-            border: '1px solid rgba(56, 189, 248, 0.3)',
+            background: '#EFF6FF',
+            border: '1px solid #BFDBFE',
             borderRadius: '10px',
             padding: '10px 14px',
             marginBottom: '14px',
-            color: '#38bdf8',
+            color: '#1E40AF',
             fontSize: '0.78rem',
             textAlign: 'left',
           }}
         >
-          ℹ️ {cameraNotice}
+          {cameraNotice}
         </div>
       )}
 
-      {/* Validation Error Banner */}
       {validationError && (
         <div
           style={{
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1px solid rgba(239, 68, 68, 0.4)',
+            background: '#FEF2F2',
+            border: '1px solid #FECACA',
             borderRadius: '10px',
             padding: '12px 14px',
             marginBottom: '16px',
-            color: '#f87171',
+            color: '#991B1B',
             fontSize: '0.8rem',
             textAlign: 'left',
           }}
         >
-          <strong>⚠️ Rejected:</strong> {validationError}
+          <strong>Rejected:</strong> {validationError}
         </div>
       )}
 
-      {/* Camera Permission Denied View */}
       {cameraPermission === 'denied' && (
         <div
           style={{
-            background: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            borderRadius: '16px',
-            padding: '24px 20px',
+            background: '#FEF2F2',
+            border: '1px solid #FECACA',
+            borderRadius: '14px',
+            padding: '22px 18px',
             marginBottom: '16px',
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🚫</div>
-          <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f87171', marginBottom: '6px' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#991B1B', marginBottom: '6px' }}>
             Camera Permission Required
           </h2>
-          <p style={{ fontSize: '0.8rem', color: '#fca5a5', lineHeight: 1.5, marginBottom: '14px' }}>
-            {cameraError || 'Access to your camera was blocked. Please allow camera permissions in your browser address bar or device settings.'}
+          <p style={{ fontSize: '0.8rem', color: '#7F1D1D', lineHeight: 1.5, marginBottom: '14px' }}>
+            {cameraError || 'Access to your camera was blocked. Allow camera permissions in your browser settings.'}
           </p>
           <button
             onClick={() => startCamera()}
             style={{
-              padding: '8px 18px',
+              padding: '9px 16px',
               borderRadius: '8px',
-              background: '#00d2b4',
+              background: '#0D9488',
               border: 'none',
-              color: '#070a12',
+              color: '#FFFFFF',
               fontWeight: 700,
               fontSize: '0.82rem',
               cursor: 'pointer',
             }}
           >
-            🔄 Request Permission Again
+            Request Permission Again
           </button>
         </div>
       )}
 
-      {/* Camera Unavailable View */}
       {cameraPermission === 'unavailable' && (
         <div
           style={{
-            background: 'rgba(245, 158, 11, 0.12)',
-            border: '1px solid rgba(245, 158, 11, 0.3)',
-            borderRadius: '16px',
-            padding: '24px 20px',
+            background: '#FFFBEB',
+            border: '1px solid #FDE68A',
+            borderRadius: '14px',
+            padding: '22px 18px',
             marginBottom: '16px',
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📷</div>
-          <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fbbf24', marginBottom: '6px' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#92400E', marginBottom: '6px' }}>
             Camera Not Accessible
           </h2>
-          <p style={{ fontSize: '0.8rem', color: '#fde68a', lineHeight: 1.5, marginBottom: '14px' }}>
-            {cameraError || 'No video camera detected or context is insecure. You can still verify batches manually below.'}
+          <p style={{ fontSize: '0.8rem', color: '#78350F', lineHeight: 1.5, marginBottom: '14px' }}>
+            {cameraError || 'No video camera detected. Enter the Batch ID manually below.'}
           </p>
           <button
             onClick={() => startCamera()}
             style={{
-              padding: '8px 18px',
+              padding: '9px 16px',
               borderRadius: '8px',
-              background: 'rgba(245, 158, 11, 0.2)',
-              border: '1px solid #f59e0b',
-              color: '#fbbf24',
+              background: '#FFFFFF',
+              border: '1px solid #F59E0B',
+              color: '#92400E',
               fontWeight: 700,
               fontSize: '0.82rem',
               cursor: 'pointer',
             }}
           >
-            🔄 Retry Camera Initialization
+            Retry Camera
           </button>
         </div>
       )}
 
-      {/* Real Live Camera Viewfinder */}
       {cameraPermission !== 'denied' && cameraPermission !== 'unavailable' && (
         <div className="viewfinder" style={{ position: 'relative' }}>
           <video
@@ -654,7 +644,6 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
           <div className="corner bottom-right" />
           <div className="scanner-laser" />
 
-          {/* Viewfinder Status Overlay */}
           <div
             style={{
               position: 'absolute',
@@ -662,44 +651,37 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'rgba(255,255,255,0.85)',
+              color: 'rgba(255,255,255,0.9)',
               fontSize: '0.78rem',
               padding: '20px',
               pointerEvents: 'none',
-              background: isCameraActive ? 'transparent' : 'rgba(7, 10, 18, 0.75)',
+              background: isCameraActive ? 'transparent' : 'rgba(15, 23, 42, 0.75)',
             }}
           >
-            {loading ? 'Verifying on Ledger...' : isCameraActive ? 'Align QR code within box' : 'Camera Initializing...'}
+            {loading ? 'Verifying on Ledger...' : isCameraActive ? 'Align QR code within frame' : 'Initializing camera...'}
           </div>
         </div>
       )}
 
-      {/* Camera Switcher & Controls */}
       <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', margin: '12px 0' }}>
-        {/* Flip Camera Button (if multiple physical cameras detected or on mobile) */}
         {isCameraActive && (
           <button
             onClick={handleFlipCamera}
             style={{
-              padding: '7px 14px',
+              padding: '7px 13px',
               borderRadius: '8px',
-              background: 'rgba(255,255,255,0.06)',
+              background: '#FFFFFF',
               border: '1px solid var(--border)',
               color: 'var(--text-main)',
               fontSize: '0.78rem',
               fontWeight: 600,
               cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
             }}
-            title="Toggle between Rear and Front Camera"
           >
-            🔄 Flip Camera ({facingModePreference === 'environment' ? 'Rear' : 'Front'})
+            Flip Camera ({facingModePreference === 'environment' ? 'Rear' : 'Front'})
           </button>
         )}
 
-        {/* Camera Selector Dropdown (when multiple cameras are enumerated) */}
         {availableCameras.length > 1 && (
           <select
             value={selectedDeviceId}
@@ -707,10 +689,10 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
             style={{
               padding: '7px 12px',
               borderRadius: '8px',
-              background: 'rgba(15, 23, 42, 0.9)',
+              background: '#FFFFFF',
               border: '1px solid var(--border)',
               color: 'var(--text-main)',
-              fontSize: '0.75rem',
+              fontSize: '0.76rem',
               maxWidth: '220px',
               cursor: 'pointer',
             }}
@@ -723,46 +705,45 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
           </select>
         )}
 
-        {/* Pause/Resume Toggle */}
         {isCameraActive ? (
           <button
             onClick={stopCamera}
             style={{
-              padding: '7px 14px',
+              padding: '7px 13px',
               borderRadius: '8px',
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#f87171',
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#991B1B',
               fontSize: '0.78rem',
               fontWeight: 700,
               cursor: 'pointer',
             }}
           >
-            ⏸️ Pause
+            Pause
           </button>
         ) : cameraPermission === 'granted' ? (
           <button
             onClick={() => startCamera(selectedDeviceId || undefined)}
             style={{
-              padding: '7px 14px',
+              padding: '7px 13px',
               borderRadius: '8px',
-              background: 'rgba(0, 210, 180, 0.15)',
-              border: '1px solid rgba(0, 210, 180, 0.4)',
-              color: '#00d2b4',
+              background: '#F0FDFA',
+              border: '1px solid #99F6E4',
+              color: '#0F766E',
               fontSize: '0.78rem',
               fontWeight: 700,
               cursor: 'pointer',
             }}
           >
-            ▶️ Resume Camera
+            Resume Camera
           </button>
         ) : null}
       </div>
 
-      {/* Manual Input Alternative */}
+      {/* Manual Input */}
       <form onSubmit={handleManualSubmit} style={{ marginTop: '16px' }}>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginBottom: '6px' }}>
-          Or enter Batch ID manually:
+        <div style={{ fontSize: '0.76rem', color: 'var(--text-dim)', marginBottom: '6px' }}>
+          Or enter Batch ID manually
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <input
@@ -773,12 +754,12 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
             onChange={(e) => setManualCode(e.target.value.toUpperCase())}
             style={{
               flex: 1,
-              padding: '10px 14px',
+              padding: '10px 12px',
               borderRadius: '8px',
-              background: 'rgba(15, 23, 42, 0.8)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: '#f8fafc',
-              fontSize: '0.85rem',
+              background: '#FFFFFF',
+              border: '1px solid var(--border)',
+              color: 'var(--text-main)',
+              fontSize: '0.84rem',
               outline: 'none',
             }}
           />
@@ -788,11 +769,11 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
             style={{
               padding: '10px 16px',
               borderRadius: '8px',
-              background: '#00d2b4',
+              background: '#0D9488',
               border: 'none',
-              color: '#070a12',
+              color: '#FFFFFF',
               fontWeight: 700,
-              fontSize: '0.85rem',
+              fontSize: '0.84rem',
               cursor: 'pointer',
             }}
           >
@@ -801,10 +782,18 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
         </div>
       </form>
 
-      {/* 1-Click Verification Test Scenarios */}
-      <div style={{ marginTop: '20px', padding: '14px', borderRadius: '12px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)' }}>
-        <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: '8px' }}>
-          Test Scenarios (Simulate QR Detection):
+      {/* Reference Test Scenarios */}
+      <div
+        style={{
+          marginTop: '18px',
+          padding: '14px',
+          borderRadius: '12px',
+          background: '#FFFFFF',
+          border: '1px solid var(--border)',
+        }}
+      >
+        <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: '8px', fontWeight: 700, textTransform: 'uppercase' }}>
+          Simulate QR Detection
         </div>
         <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', flexWrap: 'wrap' }}>
           <button
@@ -812,60 +801,60 @@ export const Scanner: React.FC<Props> = ({ onScan, onCancel, loading }) => {
             style={{
               padding: '6px 10px',
               borderRadius: '6px',
-              background: 'rgba(0, 210, 180, 0.12)',
-              border: '1px solid rgba(0, 210, 180, 0.35)',
-              color: '#00d2b4',
-              fontSize: '0.75rem',
+              background: '#ECFDF5',
+              border: '1px solid #A7F3D0',
+              color: '#065F46',
+              fontSize: '0.74rem',
               fontWeight: 700,
               cursor: 'pointer',
             }}
           >
-            ✓ Authentic
+            Authentic
           </button>
           <button
             onClick={() => handleScannedString('https://localhost:5173/verify/MED-20261015-EXP01')}
             style={{
               padding: '6px 10px',
               borderRadius: '6px',
-              background: 'rgba(245, 158, 11, 0.12)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              color: '#fbbf24',
-              fontSize: '0.75rem',
+              background: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              color: '#92400E',
+              fontSize: '0.74rem',
               fontWeight: 700,
               cursor: 'pointer',
             }}
           >
-            ⚠️ Expired
+            Expired
           </button>
           <button
             onClick={() => handleScannedString('https://localhost:5173/verify/MED-20261015-REC02')}
             style={{
               padding: '6px 10px',
               borderRadius: '6px',
-              background: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
-              color: '#f87171',
-              fontSize: '0.75rem',
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#991B1B',
+              fontSize: '0.74rem',
               fontWeight: 700,
               cursor: 'pointer',
             }}
           >
-            🛑 Recalled
+            Recalled
           </button>
           <button
             onClick={() => handleScannedString('https://phishing-site.com/fake-login')}
             style={{
               padding: '6px 10px',
               borderRadius: '6px',
-              background: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
-              color: '#f87171',
-              fontSize: '0.75rem',
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#991B1B',
+              fontSize: '0.74rem',
               fontWeight: 700,
               cursor: 'pointer',
             }}
           >
-            🚫 Malicious QR
+            Malicious QR
           </button>
         </div>
       </div>

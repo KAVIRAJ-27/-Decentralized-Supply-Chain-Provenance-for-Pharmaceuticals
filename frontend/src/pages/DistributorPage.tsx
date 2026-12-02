@@ -4,13 +4,25 @@ import { MedicineBatch, UserSession, Delivery, Organization, CustodyEvent } from
 import { StatusBadge } from '../components/StatusBadge';
 import { QrModal } from '../components/QrModal';
 import { Timeline } from '../components/Timeline';
+import {
+  TruckIcon,
+  PackageIcon,
+  ThermometerIcon,
+  QrCodeIcon,
+  LinkChainIcon,
+  RefreshIcon,
+  CloseIcon,
+  CheckCircleIcon,
+  AlertTriangleIcon,
+  ShieldAlertIcon,
+} from '../components/Icons';
 
 interface Props {
   session: UserSession | null;
   onOpenLogin: () => void;
 }
 
-type DistributorSubTab = 'inventory' | 'inbound' | 'outbound' | 'traceability';
+type DistributorSubTab = 'inventory' | 'inbound' | 'outbound';
 
 export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [activeSubTab, setActiveSubTab] = useState<DistributorSubTab>('inventory');
@@ -21,13 +33,12 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'EXPIRING' | 'RECALLED'>('ALL');
   const [sortBy, setSortBy] = useState<'EXPIRY_ASC' | 'QTY_DESC' | 'NAME_ASC' | 'BATCH_ID'>('EXPIRY_ASC');
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Warehouse sensors & intake presets
   const [warehouseLocation, setWarehouseLocation] = useState('Global Logistics Hub Vault 3');
   const [tempReading, setTempReading] = useState(4.2);
   const [transferNotes, setTransferNotes] = useState('Inspected container seals; cold chain sensor logs verified');
 
-  // Dispatch modal state
   const [dispatchBatch, setDispatchBatch] = useState<MedicineBatch | null>(null);
   const [targetOrgId, setTargetOrgId] = useState('');
   const [dispatchQty, setDispatchQty] = useState<number>(100);
@@ -35,13 +46,18 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   const [dispatchNotes, setDispatchNotes] = useState('Cold chain transport dispatched');
   const [dispatchSubmitting, setDispatchSubmitting] = useState(false);
 
-  // Provenance audit inspection modal
   const [selectedBatchForAudit, setSelectedBatchForAudit] = useState<MedicineBatch | null>(null);
   const [auditHistory, setAuditHistory] = useState<CustodyEvent[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
 
-  // QR Modal inspection
   const [selectedBatchForQr, setSelectedBatchForQr] = useState<MedicineBatch | null>(null);
+
+  const showToast = (type: 'success' | 'error', text: string) => {
+    setNotice({ type, text });
+    if (type === 'success') {
+      setTimeout(() => setNotice(null), 5000);
+    }
+  };
 
   const loadData = async () => {
     if (!session) return;
@@ -81,10 +97,10 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         temperatureCelsius: Number(tempReading),
         notes: `Shipment received and verified at ${warehouseLocation}. ${transferNotes}`,
       });
-      alert(`Batch ${batchId} custody successfully confirmed at distributor warehouse!`);
+      showToast('success', `Batch ${batchId} custody confirmed at distributor warehouse.`);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to update custody');
+      showToast('error', err.message || 'Failed to update custody');
     }
   };
 
@@ -97,10 +113,10 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         temperatureCelsius: Number(tempReading),
         remarks: `Confirmed intake at ${warehouseLocation}. ${transferNotes}`,
       });
-      alert(`Delivery ${deliveryId} successfully received and verified into distributor stock!`);
+      showToast('success', `Delivery ${deliveryId} verified into distributor stock.`);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to confirm delivery receipt');
+      showToast('error', err.message || 'Failed to confirm delivery receipt');
     }
   };
 
@@ -114,12 +130,12 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
     if (!session || !dispatchBatch) return;
 
     if (!targetOrgId) {
-      alert('Please select a destination Pharmacy or Hospital');
+      showToast('error', 'Please select a destination Pharmacy or Hospital.');
       return;
     }
 
     if (dispatchQty <= 0 || dispatchQty > dispatchBatch.remainingQuantity) {
-      alert(`Dispatch quantity must be between 1 and ${dispatchBatch.remainingQuantity}`);
+      showToast('error', `Dispatch quantity must be between 1 and ${dispatchBatch.remainingQuantity}.`);
       return;
     }
 
@@ -134,11 +150,11 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
         notes: dispatchNotes,
       });
 
-      alert(`Delivery ${res.delivery.deliveryId} created! Dispatched ${dispatchQty} units.`);
+      showToast('success', `Delivery ${res.delivery.deliveryId} dispatched (${dispatchQty} units).`);
       setDispatchBatch(null);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to create dispatch delivery');
+      showToast('error', err.message || 'Failed to create dispatch delivery');
     } finally {
       setDispatchSubmitting(false);
     }
@@ -146,15 +162,15 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
   const handleCancelDelivery = async (deliveryId: string) => {
     if (!session) return;
-    if (!window.confirm(`Are you sure you want to cancel delivery ${deliveryId}? Allocated stock will be restored to warehouse inventory.`)) {
+    if (!window.confirm(`Cancel delivery ${deliveryId}? Allocated stock will be restored to warehouse inventory.`)) {
       return;
     }
     try {
       await api.cancelDelivery(session.token, deliveryId);
-      alert(`Delivery ${deliveryId} has been cancelled and stock restored.`);
+      showToast('success', `Delivery ${deliveryId} cancelled and stock restored.`);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to cancel delivery');
+      showToast('error', err.message || 'Failed to cancel delivery');
     }
   };
 
@@ -175,10 +191,10 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
   if (!session) {
     return (
-      <div style={{ maxWidth: '600px', margin: '60px auto', textAlign: 'center', padding: '32px' }} className="glass-panel">
-        <h2 style={{ fontSize: '1.6rem', marginBottom: '12px' }}>Distributor Operations Portal</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '24px' }}>
-          Please sign in with a verified Distributor account to manage inbound cold chain shipments and dispatches.
+      <div style={{ maxWidth: '520px', margin: '72px auto', textAlign: 'center', padding: '36px' }} className="pharma-card">
+        <h2 style={{ fontSize: '1.35rem', marginBottom: '10px' }}>Distributor Operations Console</h2>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '22px' }}>
+          Sign in with an accredited Distributor account to manage cold-chain intake and outbound dispatches.
         </p>
         <button className="btn btn-primary" onClick={onOpenLogin}>
           Sign In as Distributor
@@ -187,22 +203,18 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
     );
   }
 
-  // Segment batches and deliveries
   const inboundDeliveries = deliveries.filter(
     (d) => d.toOrganizationId === session.user.organizationId && d.status === 'IN_TRANSIT'
   );
-  const outboundDeliveries = deliveries.filter(
-    (d) => d.fromOrganizationId === session.user.organizationId
-  );
+  const outboundDeliveries = deliveries.filter((d) => d.fromOrganizationId === session.user.organizationId);
   const inboundBatches = batches.filter((b) => b.currentStatus === 'IN_TRANSIT_TO_DISTRIBUTOR');
   const warehouseBatches = batches.filter((b) => b.currentStatus === 'RECEIVED_BY_DISTRIBUTOR');
 
-  // KPI calculations
   const totalStockUnits = warehouseBatches.reduce((acc, b) => acc + (b.remainingQuantity || 0), 0);
   const totalInboundCount = inboundDeliveries.length + inboundBatches.length;
   const recalledBatchesCount = batches.filter((b) => b.isRecalled).length;
+  const isTempNominal = tempReading <= 8 && tempReading >= 2;
 
-  // Filtered warehouse stock
   const filteredBatches = useMemo(() => {
     let result = [...warehouseBatches];
 
@@ -242,506 +254,532 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
   }, [warehouseBatches, searchQuery, filterCategory, sortBy]);
 
   return (
-    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '32px 16px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h1 style={{ fontSize: '1.8rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span>🚚</span> Logistics &amp; Distributor Console
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '4px' }}>
-            {session.user.organizationName} &bull; Cold-Chain Surveillance Network &bull; Node: {session.user.walletAddress?.substring(0, 10)}...
-          </p>
+    <div className="portal-shell">
+      <aside className="portal-sidebar">
+        <div className="portal-sidebar-header">
+          <div className="portal-sidebar-badge">
+            <TruckIcon size={18} />
+          </div>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF' }}>Logistics Hub</div>
+            <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Cold-Chain Operations</div>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+
+        <ul className="portal-nav-list">
+          <li>
+            <button
+              className={`portal-nav-item ${activeSubTab === 'inventory' ? 'active' : ''}`}
+              onClick={() => setActiveSubTab('inventory')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <PackageIcon size={16} /> Warehouse Stock
+              </span>
+              <span className="portal-nav-pill">{warehouseBatches.length}</span>
+            </button>
+          </li>
+          <li>
+            <button
+              className={`portal-nav-item ${activeSubTab === 'inbound' ? 'active' : ''}`}
+              onClick={() => setActiveSubTab('inbound')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <TruckIcon size={16} /> Inbound Shipments
+              </span>
+              {totalInboundCount > 0 && <span className="portal-nav-pill alert">{totalInboundCount}</span>}
+            </button>
+          </li>
+          <li>
+            <button
+              className={`portal-nav-item ${activeSubTab === 'outbound' ? 'active' : ''}`}
+              onClick={() => setActiveSubTab('outbound')}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px' }}>
+                <LinkChainIcon size={16} /> Outbound Dispatches
+              </span>
+              <span className="portal-nav-pill">{outboundDeliveries.length}</span>
+            </button>
+          </li>
+        </ul>
+
+        <div className="portal-sidebar-footer">
+          <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+            Facility Node
+          </div>
+          <div style={{ fontWeight: 600, color: '#F8FAFC', marginTop: '3px' }}>{session.user.organizationName}</div>
+          <div className="mono" style={{ fontSize: '0.7rem', color: '#94A3B8', marginTop: '2px' }}>
+            {session.user.walletAddress?.substring(0, 14)}&hellip;
+          </div>
+        </div>
+      </aside>
+
+      <main className="portal-main">
+        <div className="portal-header">
+          <div>
+            <h1>Logistics &amp; Cold-Chain Console</h1>
+            <p>{session.user.organizationName} &middot; Wholesale Distribution &amp; Custody Handoff</p>
+          </div>
           <button className="btn btn-secondary" onClick={loadData} disabled={loading}>
-            {loading ? 'Refreshing...' : '🔄 Refresh Data'}
+            <RefreshIcon size={15} />
+            {loading ? 'Refreshing...' : 'Refresh Data'}
           </button>
         </div>
-      </div>
 
-      {/* KPI Metric Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-        <div className="glass-panel" style={{ padding: '16px', borderRadius: '12px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Warehouse Units In Stock</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#00d2b4', marginTop: '4px' }}>
-            {totalStockUnits.toLocaleString()}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>Across {warehouseBatches.length} batch lots</div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px', borderRadius: '12px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Inbound Pending Arrival</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#38bdf8', marginTop: '4px' }}>
-            {totalInboundCount}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>En route from manufacturers</div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px', borderRadius: '12px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Outbound Shipments</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#a78bfa', marginTop: '4px' }}>
-            {outboundDeliveries.length}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px' }}>Destined for Pharmacies/Hospitals</div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: '16px', borderRadius: '12px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Cold Chain Temperature</div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: tempReading <= 8 && tempReading >= 2 ? '#34d399' : '#f87171', marginTop: '4px' }}>
-            {tempReading.toFixed(1)}°C
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#34d399', marginTop: '2px' }}>❄️ Sensor Nominal (2°C - 8°C)</div>
-        </div>
-
-        {recalledBatchesCount > 0 && (
-          <div className="glass-panel" style={{ padding: '16px', borderRadius: '12px', border: '1px solid #ef4444' }}>
-            <div style={{ fontSize: '0.72rem', color: '#f87171', textTransform: 'uppercase', fontWeight: 700 }}>Recall Warning</div>
-            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ef4444', marginTop: '4px' }}>
-              {recalledBatchesCount}
+        {notice && (
+          <div className={`alert-banner ${notice.type === 'success' ? 'alert-banner-success' : 'alert-banner-error'}`}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {notice.type === 'success' ? <CheckCircleIcon size={16} /> : <AlertTriangleIcon size={16} />}
+              <span>{notice.text}</span>
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#fca5a5', marginTop: '2px' }}>Batches quarantined</div>
+            <button
+              onClick={() => setNotice(null)}
+              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'inline-flex' }}
+            >
+              <CloseIcon size={15} />
+            </button>
           </div>
         )}
-      </div>
 
-      {/* Sub-Tab Navigation */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-color)', marginBottom: '24px', flexWrap: 'wrap' }}>
-        <button
-          className="btn btn-secondary"
-          style={{
-            background: activeSubTab === 'inventory' ? 'rgba(0, 210, 180, 0.15)' : 'transparent',
-            borderColor: activeSubTab === 'inventory' ? 'var(--primary)' : 'transparent',
-            color: activeSubTab === 'inventory' ? 'var(--primary)' : 'var(--text-muted)',
-            fontWeight: 600,
-          }}
-          onClick={() => setActiveSubTab('inventory')}
-        >
-          📦 Warehouse Stock ({warehouseBatches.length})
-        </button>
-        <button
-          className="btn btn-secondary"
-          style={{
-            background: activeSubTab === 'inbound' ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-            borderColor: activeSubTab === 'inbound' ? '#38bdf8' : 'transparent',
-            color: activeSubTab === 'inbound' ? '#38bdf8' : 'var(--text-muted)',
-            fontWeight: 600,
-          }}
-          onClick={() => setActiveSubTab('inbound')}
-        >
-          📥 Inbound Shipments ({totalInboundCount})
-        </button>
-        <button
-          className="btn btn-secondary"
-          style={{
-            background: activeSubTab === 'outbound' ? 'rgba(167, 139, 250, 0.15)' : 'transparent',
-            borderColor: activeSubTab === 'outbound' ? '#a78bfa' : 'transparent',
-            color: activeSubTab === 'outbound' ? '#a78bfa' : 'var(--text-muted)',
-            fontWeight: 600,
-          }}
-          onClick={() => setActiveSubTab('outbound')}
-        >
-          🚚 Outbound Dispatches ({outboundDeliveries.length})
-        </button>
-      </div>
+        {/* KPI Cards */}
+        <div className="kpi-grid">
+          <div className="kpi-card">
+            <div className="kpi-label">
+              <span>Warehouse Units</span>
+              <PackageIcon size={16} style={{ color: 'var(--primary)' }} />
+            </div>
+            <div className="kpi-value" style={{ color: 'var(--primary)' }}>{totalStockUnits.toLocaleString()}</div>
+            <div className="kpi-sub">Across {warehouseBatches.length} active batch lots</div>
+          </div>
 
-      {/* Environmental Verification Preset Drawer */}
-      <div className="glass-panel" style={{ padding: '18px 20px', marginBottom: '24px', borderRadius: '12px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-          <h3 style={{ fontSize: '0.95rem', margin: 0, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span>❄️</span> Cold Chain IoT Telemetry &amp; Depot Checkpoint Defaults
-          </h3>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Applied to all intake and handoff transactions</span>
+          <div className="kpi-card">
+            <div className="kpi-label">
+              <span>Inbound Pending</span>
+              <TruckIcon size={16} style={{ color: 'var(--accent-blue)' }} />
+            </div>
+            <div className="kpi-value">{totalInboundCount}</div>
+            <div className="kpi-sub">En route from manufacturers</div>
+          </div>
+
+          <div className="kpi-card">
+            <div className="kpi-label">
+              <span>Outbound Dispatches</span>
+              <LinkChainIcon size={16} style={{ color: '#6366F1' }} />
+            </div>
+            <div className="kpi-value">{outboundDeliveries.length}</div>
+            <div className="kpi-sub">To pharmacies &amp; hospitals</div>
+          </div>
+
+          <div className="kpi-card">
+            <div className="kpi-label">
+              <span>Vault Temperature</span>
+              <ThermometerIcon size={16} style={{ color: isTempNominal ? '#059669' : '#DC2626' }} />
+            </div>
+            <div className="kpi-value" style={{ color: isTempNominal ? '#059669' : '#DC2626' }}>
+              {tempReading.toFixed(1)}°C
+            </div>
+            <div className="kpi-sub">{isTempNominal ? 'Sensor Nominal (2°C – 8°C)' : 'Outside cold-chain range'}</div>
+          </div>
+
+          {recalledBatchesCount > 0 && (
+            <div className="kpi-card" style={{ borderColor: 'var(--status-recalled-border)', background: 'var(--status-recalled-bg)' }}>
+              <div className="kpi-label" style={{ color: 'var(--status-recalled-text)' }}>
+                <span>Recall Alerts</span>
+                <ShieldAlertIcon size={16} />
+              </div>
+              <div className="kpi-value" style={{ color: 'var(--status-recalled-text)' }}>{recalledBatchesCount}</div>
+              <div className="kpi-sub" style={{ color: 'var(--status-recalled-text)' }}>Quarantined lots</div>
+            </div>
+          )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
-          <div>
-            <label style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-              Intake Warehouse Facility
-            </label>
-            <input
-              type="text"
-              className="input-field"
-              value={warehouseLocation}
-              onChange={(e) => setWarehouseLocation(e.target.value)}
-            />
-          </div>
-          <div>
-            <label style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-              Cold Chain Sensor Reading (°C)
-            </label>
-            <input
-              type="number"
-              step="0.1"
-              className="input-field"
-              value={tempReading}
-              onChange={(e) => setTempReading(Number(e.target.value))}
-            />
-          </div>
-          <div>
-            <label style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-              Custody Audit Verification Note
-            </label>
-            <input
-              type="text"
-              className="input-field"
-              value={transferNotes}
-              onChange={(e) => setTransferNotes(e.target.value)}
-            />
-          </div>
-        </div>
-      </div>
 
-      {/* TAB 1: WAREHOUSE STOCK */}
-      {activeSubTab === 'inventory' && (
-        <div className="glass-panel" style={{ padding: '24px', borderRadius: '14px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
+        {/* Cold Chain Telemetry Preset Bar */}
+        <div className="pharma-card" style={{ padding: '18px 20px', marginBottom: '22px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)' }}>
+              <ThermometerIcon size={16} style={{ color: 'var(--accent-blue)' }} />
+              Cold-Chain IoT Telemetry &amp; Depot Checkpoint Defaults
+            </div>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Applied to intake and dispatch transactions</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px' }}>
             <div>
-              <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Warehouse Inventory &amp; Distribution</h2>
-              <p style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '2px' }}>
-                Batches in active warehouse custody eligible for dispatch to Pharmacies and Hospitals
-              </p>
+              <label className="form-label">Intake Warehouse Facility</label>
+              <input
+                type="text"
+                className="input-field"
+                value={warehouseLocation}
+                onChange={(e) => setWarehouseLocation(e.target.value)}
+              />
             </div>
-            {/* Filter Pills */}
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {(['ALL', 'IN_STOCK', 'LOW_STOCK', 'EXPIRING', 'RECALLED'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  className="btn btn-secondary"
-                  style={{
-                    padding: '4px 10px',
-                    fontSize: '0.72rem',
-                    background: filterCategory === cat ? 'rgba(0, 210, 180, 0.2)' : 'transparent',
-                    borderColor: filterCategory === cat ? 'var(--primary)' : 'rgba(255,255,255,0.1)',
-                    color: filterCategory === cat ? 'var(--primary)' : 'var(--text-dim)',
-                  }}
-                  onClick={() => setFilterCategory(cat)}
-                >
-                  {cat.replace('_', ' ')}
-                </button>
-              ))}
+            <div>
+              <label className="form-label">Sensor Reading (°C)</label>
+              <input
+                type="number"
+                step="0.1"
+                className="input-field mono"
+                value={tempReading}
+                onChange={(e) => setTempReading(Number(e.target.value))}
+              />
+            </div>
+            <div>
+              <label className="form-label">Custody Verification Note</label>
+              <input
+                type="text"
+                className="input-field"
+                value={transferNotes}
+                onChange={(e) => setTransferNotes(e.target.value)}
+              />
             </div>
           </div>
+        </div>
 
-          {/* Search Bar & Sorter */}
-          <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
-            <input
-              type="text"
-              className="input-field"
-              placeholder="Search by Batch ID, Drug Name, or Manufacturer..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ flex: 1, minWidth: '240px' }}
-            />
-            <select
-              className="input-field"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              style={{ width: '190px' }}
-            >
-              <option value="EXPIRY_ASC">Expiry: Earliest First</option>
-              <option value="QTY_DESC">Quantity: Highest First</option>
-              <option value="NAME_ASC">Drug Name: A-Z</option>
-              <option value="BATCH_ID">Batch ID</option>
-            </select>
-          </div>
-
-          {filteredBatches.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-              <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>📦</div>
-              <p style={{ fontSize: '0.95rem' }}>No warehouse inventory matched your current filter criteria.</p>
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
-              {filteredBatches.map((b) => {
-                const isExpired = new Date(b.expiryDate).getTime() < Date.now();
-                return (
-                  <div
-                    key={b.batchId}
+        {/* TAB 1: WAREHOUSE STOCK */}
+        {activeSubTab === 'inventory' && (
+          <div className="pharma-card" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Warehouse Inventory</h2>
+                <p style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '2px' }}>
+                  Verified batches in active distributor custody ready for downstream dispatch
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {(['ALL', 'IN_STOCK', 'LOW_STOCK', 'EXPIRING', 'RECALLED'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    className="btn"
                     style={{
-                      background: 'rgba(255, 255, 255, 0.02)',
-                      border: b.isRecalled
-                        ? '1px solid rgba(239, 68, 68, 0.5)'
-                        : isExpired
-                        ? '1px solid rgba(245, 158, 11, 0.5)'
-                        : '1px solid var(--border-color)',
-                      borderRadius: '12px',
+                      padding: '5px 11px',
+                      fontSize: '0.74rem',
+                      background: filterCategory === cat ? 'var(--primary-subtle)' : '#FFFFFF',
+                      borderColor: filterCategory === cat ? 'var(--primary)' : 'var(--border-color)',
+                      color: filterCategory === cat ? 'var(--primary-hover)' : 'var(--text-muted)',
+                    }}
+                    onClick={() => setFilterCategory(cat)}
+                  >
+                    {cat.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', marginBottom: '18px', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Search by Batch ID, Drug Name, or Manufacturer..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ flex: 1, minWidth: '240px' }}
+              />
+              <select
+                className="input-field"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                style={{ width: '210px' }}
+              >
+                <option value="EXPIRY_ASC">Sort: Expiry (Soonest)</option>
+                <option value="QTY_DESC">Sort: Quantity (Highest)</option>
+                <option value="NAME_ASC">Sort: Drug Name (A-Z)</option>
+                <option value="BATCH_ID">Sort: Batch ID</option>
+              </select>
+            </div>
+
+            {filteredBatches.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
+                No warehouse inventory matched your filter criteria.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: '16px' }}>
+                {filteredBatches.map((b) => {
+                  const isExpired = new Date(b.expiryDate).getTime() < Date.now();
+                  return (
+                    <div
+                      key={b.batchId}
+                      style={{
+                        background: '#FFFFFF',
+                        border: b.isRecalled
+                          ? '1px solid var(--status-recalled-border)'
+                          : isExpired
+                          ? '1px solid var(--status-pending-border)'
+                          : '1px solid var(--border-color)',
+                        borderRadius: '10px',
+                        padding: '18px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        boxShadow: 'var(--shadow-xs)',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                          <div>
+                            <div className="mono" style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--accent-blue)' }}>
+                              {b.batchId}
+                            </div>
+                            <div style={{ fontSize: '1.02rem', fontWeight: 700, marginTop: '2px', color: 'var(--text-main)' }}>
+                              {b.drugName} {b.dosage ? `(${b.dosage})` : ''}
+                            </div>
+                          </div>
+                          <StatusBadge status={b.currentStatus} />
+                        </div>
+
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '10px', lineHeight: 1.55 }}>
+                          <div><strong>Manufacturer:</strong> {b.manufacturerName}</div>
+                          <div><strong>Mfg Date:</strong> {new Date(b.manufacturingDate).toLocaleDateString()}</div>
+                          <div>
+                            <strong>Expiry Date:</strong>{' '}
+                            <span style={{ color: isExpired ? 'var(--status-recalled-text)' : 'inherit', fontWeight: isExpired ? 700 : 400 }}>
+                              {new Date(b.expiryDate).toLocaleDateString()} {isExpired && '(EXPIRED)'}
+                            </span>
+                          </div>
+                          <div style={{ marginTop: '6px' }}>
+                            Available:{' '}
+                            <strong className="mono" style={{ color: 'var(--primary)', fontSize: '0.94rem' }}>
+                              {b.remainingQuantity.toLocaleString()}
+                            </strong>{' '}
+                            / {b.quantity.toLocaleString()} units
+                          </div>
+                        </div>
+
+                        {b.isRecalled && (
+                          <div className="alert-banner alert-banner-error" style={{ marginTop: '10px', marginBottom: 0, padding: '8px 10px', fontSize: '0.76rem' }}>
+                            <span><strong>RECALLED:</strong> {b.recallReason || 'Quarantine immediately.'}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div style={{ marginTop: '16px', display: 'flex', gap: '8px' }}>
+                        <button
+                          className="btn btn-primary"
+                          style={{ flex: 1, fontSize: '0.78rem' }}
+                          onClick={() => handleOpenDispatchModal(b)}
+                          disabled={b.remainingQuantity <= 0 || b.isRecalled || isExpired}
+                        >
+                          <TruckIcon size={14} /> Dispatch
+                        </button>
+                        <button
+                          className="btn btn-secondary"
+                          style={{ fontSize: '0.78rem', padding: '7px 11px' }}
+                          onClick={() => handleOpenAudit(b)}
+                        >
+                          <LinkChainIcon size={14} /> Audit
+                        </button>
+                        <button
+                          className="btn btn-secondary"
+                          style={{ fontSize: '0.78rem', padding: '7px 11px' }}
+                          onClick={() => setSelectedBatchForQr(b)}
+                        >
+                          <QrCodeIcon size={14} /> QR
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: INBOUND SHIPMENTS */}
+        {activeSubTab === 'inbound' && (
+          <div className="pharma-card" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Inbound Shipments From Manufacturers</h2>
+                <p style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '2px' }}>
+                  Inspect container seals and temperature sensors before accepting custody into inventory
+                </p>
+              </div>
+              <span className="badge badge-transit">{totalInboundCount} Pending Intake</span>
+            </div>
+
+            {totalInboundCount === 0 ? (
+              <div style={{ textAlign: 'center', padding: '44px 20px', color: 'var(--text-dim)' }}>
+                No incoming shipments are currently en route to your depot.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
+                {inboundDeliveries.map((d) => (
+                  <div
+                    key={d.deliveryId}
+                    style={{
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '10px',
                       padding: '18px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
                     }}
                   >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <div>
-                          <div className="mono" style={{ fontSize: '0.92rem', fontWeight: 700, color: '#38bdf8' }}>
-                            {b.batchId}
-                          </div>
-                          <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '2px', color: '#f8fafc' }}>
-                            {b.drugName} {b.dosage ? `(${b.dosage})` : ''}
-                          </div>
-                        </div>
-                        <StatusBadge status={b.currentStatus} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                      <div className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary)' }}>
+                        {d.deliveryId} &middot; {d.batchId}
                       </div>
-
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '8px', lineHeight: 1.5 }}>
-                        <div><strong>Manufacturer:</strong> {b.manufacturerName}</div>
-                        <div><strong>Mfg Date:</strong> {new Date(b.manufacturingDate).toLocaleDateString()}</div>
-                        <div>
-                          <strong>Expiry Date:</strong>{' '}
-                          <span style={{ color: isExpired ? '#f87171' : 'inherit', fontWeight: isExpired ? 700 : 400 }}>
-                            {new Date(b.expiryDate).toLocaleDateString()} {isExpired && '(EXPIRED)'}
-                          </span>
-                        </div>
-                        <div style={{ marginTop: '4px' }}>
-                          Available: <strong style={{ color: '#00d2b4', fontSize: '0.95rem' }}>{b.remainingQuantity.toLocaleString()}</strong> / {b.quantity.toLocaleString()} units
-                        </div>
+                      <span className="badge badge-transit">IN TRANSIT</span>
+                    </div>
+                    <div style={{ fontSize: '1.02rem', fontWeight: 700, marginTop: '6px', color: 'var(--text-main)' }}>
+                      {d.drugName}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.55 }}>
+                      <div><strong>Origin:</strong> {d.fromOrganizationName}</div>
+                      <div>
+                        <strong>Quantity:</strong>{' '}
+                        <strong className="mono" style={{ color: 'var(--primary)' }}>{d.quantity.toLocaleString()}</strong> units
                       </div>
-
-                      {/* Recalled Notice */}
-                      {b.isRecalled && (
-                        <div style={{ marginTop: '10px', padding: '6px 10px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', borderRadius: '6px', fontSize: '0.74rem', color: '#f87171' }}>
-                          🛑 RECALLED BATCH: {b.recallReason || 'Do not dispatch. Quarantine immediately.'}
+                      <div><strong>Dispatch Date:</strong> {new Date(d.dispatchDate).toLocaleDateString()}</div>
+                      {d.temperatureCelsius !== undefined && (
+                        <div style={{ color: 'var(--accent-blue)', fontWeight: 600 }}>
+                          In-Transit Temp: {d.temperatureCelsius}°C &middot; {d.location}
                         </div>
                       )}
                     </div>
+                    <button
+                      className="btn btn-primary"
+                      style={{ marginTop: '14px', width: '100%', fontSize: '0.82rem' }}
+                      onClick={() => handleConfirmInboundDelivery(d.deliveryId, d.quantity)}
+                    >
+                      Verify &amp; Confirm Delivery Receipt
+                    </button>
+                  </div>
+                ))}
 
-                    {/* Actions */}
-                    <div style={{ marginTop: '16px', display: 'flex', gap: '8px' }}>
-                      <button
-                        className="btn btn-primary"
-                        style={{
-                          flex: 1,
-                          fontSize: '0.78rem',
-                          background: 'linear-gradient(135deg, #0284c7 0%, #00d2b4 100%)',
-                        }}
-                        onClick={() => handleOpenDispatchModal(b)}
-                        disabled={b.remainingQuantity <= 0 || b.isRecalled || isExpired}
-                      >
-                        🚚 Dispatch Outbound
-                      </button>
-                      <button
-                        className="btn btn-secondary"
-                        style={{ fontSize: '0.78rem', padding: '6px 10px' }}
-                        onClick={() => handleOpenAudit(b)}
-                        title="View audit provenance journey"
-                      >
-                        🔗 Audit
-                      </button>
-                      <button
-                        className="btn btn-secondary"
-                        style={{ fontSize: '0.78rem', padding: '6px 10px' }}
-                        onClick={() => setSelectedBatchForQr(b)}
-                        title="View packaging QR matrix"
-                      >
-                        📱 QR
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: INBOUND SHIPMENTS */}
-      {activeSubTab === 'inbound' && (
-        <div className="glass-panel" style={{ padding: '24px', borderRadius: '14px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <div>
-              <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Inbound Shipments From Manufacturers</h2>
-              <p style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '2px' }}>
-                Inspect physical container seals, temperature indicators, and confirm receipt into inventory
-              </p>
-            </div>
-            <span className="badge badge-transit">{totalInboundCount} Pending Intake</span>
-          </div>
-
-          {totalInboundCount === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-              <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🚚</div>
-              <p style={{ fontSize: '0.95rem' }}>No incoming shipments are currently en route to your depot.</p>
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '16px' }}>
-              {/* Formal Deliveries */}
-              {inboundDeliveries.map((d) => (
-                <div
-                  key={d.deliveryId}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '12px',
-                    padding: '18px',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div className="mono" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary)' }}>
-                      {d.deliveryId} &bull; {d.batchId}
-                    </div>
-                    <span className="badge badge-transit">IN TRANSIT</span>
-                  </div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px', color: '#f8fafc' }}>
-                    {d.drugName}
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '4px', lineHeight: 1.5 }}>
-                    <div><strong>Origin:</strong> {d.fromOrganizationName}</div>
-                    <div><strong>Dispatched Quantity:</strong> <strong style={{ color: '#00d2b4' }}>{d.quantity.toLocaleString()}</strong> units</div>
-                    <div><strong>Dispatch Date:</strong> {new Date(d.dispatchDate).toLocaleDateString()}</div>
-                    {d.temperatureCelsius !== undefined && (
-                      <div style={{ color: '#38bdf8' }}>❄️ In-Transit Cold Chain: {d.temperatureCelsius}°C &bull; {d.location}</div>
-                    )}
-                  </div>
-                  <button
-                    className="btn btn-primary"
-                    style={{ marginTop: '14px', width: '100%', fontSize: '0.82rem' }}
-                    onClick={() => handleConfirmInboundDelivery(d.deliveryId, d.quantity)}
+                {inboundBatches.map((b) => (
+                  <div
+                    key={b.batchId}
+                    style={{
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '10px',
+                      padding: '18px',
+                    }}
                   >
-                    📥 Verify &amp; Confirm Delivery Receipt
-                  </button>
-                </div>
-              ))}
-
-              {/* Direct Batch Custody Fallback */}
-              {inboundBatches.map((b) => (
-                <div
-                  key={b.batchId}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '12px',
-                    padding: '18px',
-                  }}
-                >
-                  <div className="mono" style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)' }}>
-                    {b.batchId}
+                    <div className="mono" style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--primary)' }}>
+                      {b.batchId}
+                    </div>
+                    <div style={{ fontSize: '1.02rem', fontWeight: 700, marginTop: '4px', color: 'var(--text-main)' }}>
+                      {b.drugName}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.55 }}>
+                      <div><strong>Manufacturer:</strong> {b.manufacturerName}</div>
+                      <div><strong>Batch Volume:</strong> {b.quantity.toLocaleString()} units</div>
+                      <div><strong>Expiry Date:</strong> {new Date(b.expiryDate).toLocaleDateString()}</div>
+                    </div>
+                    <button
+                      className="btn btn-primary"
+                      style={{ marginTop: '14px', width: '100%', fontSize: '0.82rem' }}
+                      onClick={() => handleReceiveShipment(b.batchId)}
+                    >
+                      Acknowledge &amp; Receive In Warehouse
+                    </button>
                   </div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px', color: '#f8fafc' }}>
-                    {b.drugName}
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '4px', lineHeight: 1.5 }}>
-                    <div><strong>Manufacturer:</strong> {b.manufacturerName}</div>
-                    <div><strong>Batch Volume:</strong> {b.quantity.toLocaleString()} units</div>
-                    <div><strong>Expiry Date:</strong> {new Date(b.expiryDate).toLocaleDateString()}</div>
-                  </div>
-                  <button
-                    className="btn btn-primary"
-                    style={{ marginTop: '14px', width: '100%', fontSize: '0.82rem' }}
-                    onClick={() => handleReceiveShipment(b.batchId)}
-                  >
-                    📥 Acknowledge &amp; Receive In Warehouse
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: OUTBOUND DISPATCHES */}
-      {activeSubTab === 'outbound' && (
-        <div className="glass-panel" style={{ padding: '24px', borderRadius: '14px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <div>
-              <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Outbound Dispatch Records</h2>
-              <p style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '2px' }}>
-                Historical and active deliveries created by this distributor for Pharmacy and Hospital facilities
-              </p>
-            </div>
-            <span className="badge badge-info">{outboundDeliveries.length} Total Dispatched</span>
+                ))}
+              </div>
+            )}
           </div>
+        )}
 
-          {outboundDeliveries.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
-              <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>🚚</div>
-              <p style={{ fontSize: '0.95rem' }}>No outbound deliveries have been dispatched yet.</p>
+        {/* TAB 3: OUTBOUND DISPATCHES */}
+        {activeSubTab === 'outbound' && (
+          <div className="pharma-card" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Outbound Dispatch Records</h2>
+                <p style={{ color: 'var(--text-dim)', fontSize: '0.82rem', marginTop: '2px' }}>
+                  Active and completed deliveries to accredited pharmacies and hospitals
+                </p>
+              </div>
+              <span className="badge badge-info">{outboundDeliveries.length} Dispatches</span>
             </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-dim)' }}>
-                    <th style={{ padding: '10px 8px' }}>Delivery ID</th>
-                    <th style={{ padding: '10px 8px' }}>Batch ID</th>
-                    <th style={{ padding: '10px 8px' }}>Medicine</th>
-                    <th style={{ padding: '10px 8px' }}>Recipient Org</th>
-                    <th style={{ padding: '10px 8px' }}>Units</th>
-                    <th style={{ padding: '10px 8px' }}>Dispatch Date</th>
-                    <th style={{ padding: '10px 8px' }}>Status</th>
-                    <th style={{ padding: '10px 8px', textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {outboundDeliveries.map((d) => (
-                    <tr key={d.deliveryId} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                      <td className="mono" style={{ padding: '10px 8px', color: 'var(--primary)' }}>{d.deliveryId}</td>
-                      <td className="mono" style={{ padding: '10px 8px' }}>{d.batchId}</td>
-                      <td style={{ padding: '10px 8px', fontWeight: 600 }}>{d.drugName}</td>
-                      <td style={{ padding: '10px 8px' }}>{d.toOrganizationName}</td>
-                      <td style={{ padding: '10px 8px', fontWeight: 700, color: '#38bdf8' }}>{d.quantity.toLocaleString()}</td>
-                      <td style={{ padding: '10px 8px', color: 'var(--text-dim)' }}>
-                        {new Date(d.dispatchDate).toLocaleDateString()}
-                      </td>
-                      <td style={{ padding: '10px 8px' }}>
-                        <span className={`badge ${d.status === 'DELIVERED' ? 'badge-received' : d.status === 'CANCELLED' ? 'badge-recalled' : 'badge-transit'}`}>
-                          {d.status}
-                        </span>
-                      </td>
-                      <td style={{ padding: '10px 8px', textAlign: 'right' }}>
-                        {d.status === 'IN_TRANSIT' && (
-                          <button
-                            className="btn btn-secondary"
-                            style={{ padding: '4px 8px', fontSize: '0.72rem', borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171' }}
-                            onClick={() => handleCancelDelivery(d.deliveryId)}
-                            title="Abort and restore stock"
-                          >
-                            Cancel
-                          </button>
-                        )}
-                      </td>
+
+            {outboundDeliveries.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '44px 20px', color: 'var(--text-dim)' }}>
+                No outbound deliveries have been dispatched yet.
+              </div>
+            ) : (
+              <div className="table-container">
+                <table className="pharma-table">
+                  <thead>
+                    <tr>
+                      <th>Delivery ID</th>
+                      <th>Batch ID</th>
+                      <th>Medicine</th>
+                      <th>Recipient Org</th>
+                      <th>Units</th>
+                      <th>Dispatch Date</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
+                  </thead>
+                  <tbody>
+                    {outboundDeliveries.map((d) => (
+                      <tr key={d.deliveryId}>
+                        <td className="mono" style={{ color: 'var(--primary)', fontWeight: 700 }}>{d.deliveryId}</td>
+                        <td className="mono">{d.batchId}</td>
+                        <td style={{ fontWeight: 600 }}>{d.drugName}</td>
+                        <td>{d.toOrganizationName}</td>
+                        <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-blue)' }}>{d.quantity.toLocaleString()}</td>
+                        <td className="mono" style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
+                          {new Date(d.dispatchDate).toLocaleDateString()}
+                        </td>
+                        <td>
+                          <span className={`badge ${d.status === 'DELIVERED' ? 'badge-received' : d.status === 'CANCELLED' ? 'badge-recalled' : 'badge-transit'}`}>
+                            {d.status}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          {d.status === 'IN_TRANSIT' && (
+                            <button
+                              className="btn btn-danger"
+                              style={{ padding: '4px 10px', fontSize: '0.74rem' }}
+                              onClick={() => handleCancelDelivery(d.deliveryId)}
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
 
       {/* Dispatch Modal */}
       {dispatchBatch && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-        >
-          <div className="glass-panel" style={{ maxWidth: '480px', width: '100%', padding: '24px', borderRadius: '14px' }}>
-            <h3 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>Create Dispatch Delivery</h3>
-            <p style={{ color: 'var(--text-dim)', fontSize: '0.85rem', marginBottom: '16px' }}>
-              Batch: <span className="mono" style={{ color: '#38bdf8' }}>{dispatchBatch.batchId}</span> ({dispatchBatch.drugName})
-              <br />
-              Available Warehouse Stock: <strong style={{ color: '#00d2b4' }}>{dispatchBatch.remainingQuantity.toLocaleString()}</strong> units
-            </p>
+        <div className="modal-backdrop" onClick={() => setDispatchBatch(null)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 style={{ fontSize: '1.1rem', margin: 0 }}>Create Outbound Dispatch</h3>
+              <button onClick={() => setDispatchBatch(null)} className="modal-close-btn">
+                <CloseIcon size={18} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: 'var(--bg-subtle)',
+                padding: '12px 14px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color)',
+                marginBottom: '16px',
+                fontSize: '0.84rem',
+              }}
+            >
+              <div>
+                Batch: <span className="mono" style={{ color: 'var(--accent-blue)', fontWeight: 700 }}>{dispatchBatch.batchId}</span> &middot;{' '}
+                <strong>{dispatchBatch.drugName}</strong>
+              </div>
+              <div style={{ marginTop: '4px', color: 'var(--text-muted)' }}>
+                Available Stock: <strong className="mono" style={{ color: 'var(--primary)' }}>{dispatchBatch.remainingQuantity.toLocaleString()}</strong> units
+              </div>
+            </div>
 
             <form onSubmit={handleCreateDelivery} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Destination Organization (Pharmacy / Hospital)
-                </label>
-                <select
-                  className="input-field"
-                  value={targetOrgId}
-                  onChange={(e) => setTargetOrgId(e.target.value)}
-                  required
-                >
+                <label className="form-label">Destination Pharmacy / Hospital</label>
+                <select className="input-field" value={targetOrgId} onChange={(e) => setTargetOrgId(e.target.value)} required>
                   {pharmacies.length === 0 ? (
                     <option value="ORG-PHARM-01">City Care Pharmacy &amp; Hospital</option>
                   ) : (
@@ -755,14 +793,12 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Dispatch Quantity (Units)
-                </label>
+                <label className="form-label">Dispatch Quantity (Units)</label>
                 <input
                   type="number"
                   min={1}
                   max={dispatchBatch.remainingQuantity}
-                  className="input-field"
+                  className="input-field mono"
                   value={dispatchQty}
                   onChange={(e) => setDispatchQty(Number(e.target.value))}
                   required
@@ -770,9 +806,7 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Transport Carrier / Vehicle
-                </label>
+                <label className="form-label">Transport Carrier / Vehicle</label>
                 <input
                   type="text"
                   className="input-field"
@@ -783,9 +817,7 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                  Logistics Notes
-                </label>
+                <label className="form-label">Logistics Notes</label>
                 <input
                   type="text"
                   className="input-field"
@@ -794,21 +826,11 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  style={{ flex: 1 }}
-                  disabled={dispatchSubmitting}
-                >
+              <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={dispatchSubmitting}>
                   {dispatchSubmitting ? 'Dispatching...' : 'Confirm Dispatch'}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ flex: 1 }}
-                  onClick={() => setDispatchBatch(null)}
-                >
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setDispatchBatch(null)}>
                   Cancel
                 </button>
               </div>
@@ -819,68 +841,37 @@ export const DistributorPage: React.FC<Props> = ({ session, onOpenLogin }) => {
 
       {/* Batch Provenance Audit Modal */}
       {selectedBatchForAudit && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.85)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px',
-          }}
-          onClick={() => setSelectedBatchForAudit(null)}
-        >
-          <div
-            className="glass-panel"
-            style={{ maxWidth: '640px', width: '100%', maxHeight: '85vh', overflowY: 'auto', padding: '28px', borderRadius: '16px' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div className="modal-backdrop" onClick={() => setSelectedBatchForAudit(null)}>
+          <div className="modal-dialog" style={{ maxWidth: '640px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
               <div>
-                <h3 style={{ fontSize: '1.25rem', margin: 0, color: '#f8fafc' }}>
-                  🔗 Supply Chain Custody Journey
-                </h3>
-                <div className="mono" style={{ fontSize: '0.85rem', color: '#00d2b4', marginTop: '2px' }}>
-                  {selectedBatchForAudit.batchId} &bull; {selectedBatchForAudit.drugName}
+                <h3 style={{ fontSize: '1.1rem', margin: 0 }}>Supply Chain Custody Journey</h3>
+                <div className="mono" style={{ fontSize: '0.8rem', color: 'var(--primary)', marginTop: '2px' }}>
+                  {selectedBatchForAudit.batchId} &middot; {selectedBatchForAudit.drugName}
                 </div>
               </div>
-              <button
-                onClick={() => setSelectedBatchForAudit(null)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
-              >
-                &times;
+              <button onClick={() => setSelectedBatchForAudit(null)} className="modal-close-btn">
+                <CloseIcon size={18} />
               </button>
             </div>
 
             {loadingAudit ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#00d2b4' }}>Loading ledger audit trail...</div>
+              <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-dim)' }}>Loading ledger audit trail...</div>
             ) : auditHistory.length === 0 ? (
               <p style={{ color: 'var(--text-dim)', padding: '20px' }}>No custody events recorded for this batch.</p>
             ) : (
               <Timeline events={auditHistory} />
             )}
 
-            <button
-              className="btn btn-secondary"
-              style={{ width: '100%', marginTop: '16px' }}
-              onClick={() => setSelectedBatchForAudit(null)}
-            >
+            <button className="btn btn-secondary" style={{ width: '100%', marginTop: '16px' }} onClick={() => setSelectedBatchForAudit(null)}>
               Close Audit View
             </button>
           </div>
         </div>
       )}
 
-      {/* QR Packaging Modal */}
       {selectedBatchForQr && (
-        <QrModal
-          batch={selectedBatchForQr}
-          onClose={() => setSelectedBatchForQr(null)}
-          token={session.token}
-        />
+        <QrModal batch={selectedBatchForQr} onClose={() => setSelectedBatchForQr(null)} token={session.token} />
       )}
     </div>
   );

@@ -53,7 +53,6 @@ export interface VerificationResultData {
   warnings?: string[];
   incompleteRecord?: boolean;
   verifiedAt?: string;
-  // Non-200 / Error states
   isNotFound?: boolean;
   isConnectionError?: boolean;
   errorMessage?: string;
@@ -66,77 +65,75 @@ interface Props {
 }
 
 export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) => {
-  // STATE 1: Record Not Found (Counterfeit / Unregistered Warning)
   if (data.isNotFound) {
     return (
       <div style={{ padding: '16px', maxWidth: '480px', margin: '0 auto' }}>
         <div
           style={{
-            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(185, 28, 28, 0.3) 100%)',
-            border: '2px solid #ef4444',
-            borderRadius: '16px',
+            background: '#FEF2F2',
+            border: '2px solid #EF4444',
+            borderRadius: '14px',
             padding: '24px 20px',
             textAlign: 'center',
-            boxShadow: '0 10px 30px rgba(239, 68, 68, 0.25)',
           }}
         >
-          <div style={{ fontSize: '3rem', marginBottom: '8px' }}>❌</div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f87171', letterSpacing: '-0.02em' }}>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#991B1B' }}>
             UNREGISTERED PHARMACEUTICAL
           </h2>
-          <div className="mono" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#fca5a5', margin: '8px 0' }}>
+          <div className="mono" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#B91C1C', margin: '8px 0' }}>
             {data.batchId}
           </div>
-          <p style={{ fontSize: '0.82rem', color: '#fecaca', lineHeight: 1.5, marginBottom: '16px' }}>
+          <p style={{ fontSize: '0.84rem', color: '#7F1D1D', lineHeight: 1.5, marginBottom: '16px' }}>
             {data.errorMessage ||
-              'This batch identifier is NOT registered in the official MediTrace national pharmaceutical registry. The product may be counterfeit, unapproved, or tampered.'}
+              'This batch identifier is NOT registered in the MediTrace pharmaceutical registry. It may be counterfeit or unapproved.'}
           </p>
 
           <div
             style={{
-              background: 'rgba(0, 0, 0, 0.4)',
+              background: '#FFFFFF',
               borderRadius: '10px',
-              padding: '12px',
-              fontSize: '0.75rem',
-              color: '#f87171',
+              border: '1px solid #FECACA',
+              padding: '12px 14px',
+              fontSize: '0.78rem',
+              color: '#991B1B',
               textAlign: 'left',
-              lineHeight: 1.4,
+              lineHeight: 1.5,
             }}
           >
-            <strong>⚠️ Required Action:</strong>
+            <strong>Required Action:</strong>
             <ul style={{ paddingLeft: '18px', marginTop: '6px' }}>
               <li>Do NOT dispense or consume this product.</li>
               <li>Quarantine the package immediately.</li>
-              <li>Report the serial and vendor to regulatory health authorities.</li>
+              <li>Report the batch ID to regulatory health authorities.</li>
             </ul>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+          <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
             <button
               onClick={onReset}
               style={{
                 flex: 1,
-                padding: '12px',
-                borderRadius: '10px',
-                background: '#00d2b4',
+                padding: '11px',
+                borderRadius: '9px',
+                background: '#0D9488',
                 border: 'none',
-                color: '#070a12',
-                fontWeight: 800,
+                color: '#FFFFFF',
+                fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
               }}
             >
-              📷 Scan Another QR
+              Scan Another QR
             </button>
             <button
               onClick={onBackToHome}
               style={{
                 flex: 1,
-                padding: '12px',
-                borderRadius: '10px',
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#f8fafc',
+                padding: '11px',
+                borderRadius: '9px',
+                background: '#FFFFFF',
+                border: '1px solid var(--border)',
+                color: 'var(--text-main)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
@@ -150,26 +147,24 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
     );
   }
 
-  // STATE 2: Connection / Verification Unavailable Error
   if (data.isConnectionError) {
     return (
       <div style={{ padding: '16px', maxWidth: '480px', margin: '0 auto' }}>
         <div
           style={{
-            background: 'rgba(30, 41, 59, 0.9)',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
-            borderRadius: '16px',
+            background: '#FFFFFF',
+            border: '1px solid var(--border)',
+            borderRadius: '14px',
             padding: '24px 20px',
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>📡</div>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#f8fafc' }}>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
             Verification Service Unavailable
           </h2>
-          <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '10px 0 16px', lineHeight: 1.5 }}>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', margin: '10px 0 18px', lineHeight: 1.5 }}>
             {data.errorMessage ||
-              'Unable to reach the MediTrace verification network. Check your device Wi-Fi, ensure the backend API is active, or configure your host IP.'}
+              'Unable to reach the MediTrace verification network. Check Wi-Fi or host IP configuration.'}
           </p>
 
           <div style={{ display: 'flex', gap: '10px' }}>
@@ -177,27 +172,27 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
               onClick={onReset}
               style={{
                 flex: 1,
-                padding: '12px',
-                borderRadius: '10px',
-                background: '#00d2b4',
+                padding: '11px',
+                borderRadius: '9px',
+                background: '#0D9488',
                 border: 'none',
-                color: '#070a12',
-                fontWeight: 800,
+                color: '#FFFFFF',
+                fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
               }}
             >
-              🔄 Try Again
+              Try Again
             </button>
             <button
               onClick={onBackToHome}
               style={{
                 flex: 1,
-                padding: '12px',
-                borderRadius: '10px',
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#f8fafc',
+                padding: '11px',
+                borderRadius: '9px',
+                background: 'var(--subtle-bg)',
+                border: '1px solid var(--border)',
+                color: 'var(--text-main)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
@@ -211,7 +206,6 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
     );
   }
 
-  // STATE 3: Record Found (Authentic or with Safety Warnings)
   const isRecalled = data.isRecalled;
   const isExpired = data.isExpired;
   const isSuspiciousVelocity = data.scanTelemetry?.suspiciousScanAlert;
@@ -219,215 +213,196 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
 
   return (
     <div style={{ padding: '16px', maxWidth: '480px', margin: '0 auto' }}>
-      {/* Safety Alert Header: Recall Notice */}
       {isRecalled && (
         <div
           style={{
-            background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(185, 28, 28, 0.35) 100%)',
-            border: '2px solid #ef4444',
-            borderRadius: '14px',
+            background: '#FEF2F2',
+            border: '2px solid #EF4444',
+            borderRadius: '12px',
             padding: '16px',
-            marginBottom: '16px',
+            marginBottom: '14px',
             textAlign: 'center',
-            boxShadow: '0 6px 20px rgba(239, 68, 68, 0.3)',
           }}
         >
-          <div style={{ fontSize: '2.2rem' }}>🛑</div>
-          <div style={{ fontWeight: 800, color: '#f87171', fontSize: '1.05rem', marginTop: '4px' }}>
+          <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '1rem' }}>
             CRITICAL REGULATORY RECALL
           </div>
-          <div style={{ fontSize: '0.82rem', color: '#fca5a5', marginTop: '4px', fontWeight: 600 }}>
+          <div style={{ fontSize: '0.82rem', color: '#7F1D1D', marginTop: '4px', fontWeight: 600 }}>
             {data.recallReason || 'Emergency Recall: Do not dispense or consume this batch.'}
-          </div>
-          <div style={{ fontSize: '0.75rem', color: '#fecaca', marginTop: '6px' }}>
-            Quarantine batch immediately and contact the manufacturer.
           </div>
         </div>
       )}
 
-      {/* Safety Alert Header: Expired Notice */}
       {isExpired && !isRecalled && (
         <div
           style={{
-            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(180, 83, 9, 0.35) 100%)',
-            border: '2px solid #f59e0b',
-            borderRadius: '14px',
+            background: '#FFFBEB',
+            border: '2px solid #F59E0B',
+            borderRadius: '12px',
             padding: '16px',
-            marginBottom: '16px',
+            marginBottom: '14px',
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: '2rem' }}>⚠️</div>
-          <div style={{ fontWeight: 800, color: '#fbbf24', fontSize: '1rem', marginTop: '2px' }}>
+          <div style={{ fontWeight: 800, color: '#92400E', fontSize: '0.98rem' }}>
             EXPIRED PHARMACEUTICAL BATCH
           </div>
-          <div style={{ fontSize: '0.82rem', color: '#fde68a', marginTop: '4px' }}>
-            This batch expired on {data.expiryDate ? new Date(data.expiryDate).toLocaleDateString() : 'past date'}. Dispensation and consumption are strictly prohibited.
+          <div style={{ fontSize: '0.82rem', color: '#78350F', marginTop: '4px' }}>
+            Expired on {data.expiryDate ? new Date(data.expiryDate).toLocaleDateString() : 'past date'}. Do not dispense.
           </div>
         </div>
       )}
 
-      {/* Verified Authentic Banner */}
       {!isRecalled && !isExpired && (
         <div
           style={{
-            background: 'rgba(16, 185, 129, 0.15)',
-            border: '1px solid rgba(16, 185, 129, 0.4)',
-            borderRadius: '14px',
+            background: '#ECFDF5',
+            border: '1px solid #A7F3D0',
+            borderRadius: '12px',
             padding: '14px 16px',
-            marginBottom: '16px',
+            marginBottom: '14px',
             display: 'flex',
             alignItems: 'center',
-            gap: '14px',
+            gap: '12px',
           }}
         >
           <div
             style={{
-              width: '40px',
-              height: '40px',
+              width: '36px',
+              height: '36px',
               borderRadius: '50%',
-              background: '#10b981',
+              background: '#059669',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#070a12',
+              color: '#FFFFFF',
               fontWeight: 900,
-              fontSize: '1.2rem',
               flexShrink: 0,
             }}
           >
             ✓
           </div>
           <div>
-            <div style={{ fontWeight: 800, color: '#34d399', fontSize: '1rem' }}>
+            <div style={{ fontWeight: 800, color: '#065F46', fontSize: '0.96rem' }}>
               Authentic Record Verified
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '2px' }}>
-              Cryptographically registered on MediTrace decentralized ledger
+            <div style={{ fontSize: '0.75rem', color: '#047857', marginTop: '1px' }}>
+              Registered on MediTrace provenance ledger
             </div>
           </div>
         </div>
       )}
 
-      {/* High Velocity Warning Banner */}
       {isSuspiciousVelocity && (
         <div
           style={{
-            background: 'rgba(217, 119, 6, 0.18)',
-            border: '1px solid rgba(217, 119, 6, 0.5)',
-            borderRadius: '12px',
+            background: '#FFFBEB',
+            border: '1px solid #FDE68A',
+            borderRadius: '10px',
             padding: '12px 14px',
-            marginBottom: '16px',
-            color: '#fde68a',
+            marginBottom: '14px',
+            color: '#92400E',
             fontSize: '0.8rem',
-            textAlign: 'left',
           }}
         >
-          <strong>⚠️ Suspicious High Scan Velocity ({data.scanTelemetry?.recentScanCount} scans in 5 mins):</strong>
-          <br />
-          This QR code has been scanned repeatedly in a short period. Check physical holographic packaging seals to ensure this is not a duplicated or cloned label.
+          <strong>High Scan Velocity ({data.scanTelemetry?.recentScanCount} scans in 5 mins):</strong> Inspect physical holographic seals for label cloning.
         </div>
       )}
 
-      {/* Incomplete Record Warning */}
       {hasIncompleteHistory && (
         <div
           style={{
-            background: 'rgba(147, 51, 234, 0.15)',
-            border: '1px solid rgba(147, 51, 234, 0.4)',
-            borderRadius: '12px',
+            background: '#EFF6FF',
+            border: '1px solid #BFDBFE',
+            borderRadius: '10px',
             padding: '12px 14px',
-            marginBottom: '16px',
-            color: '#d8b4fe',
+            marginBottom: '14px',
+            color: '#1E40AF',
             fontSize: '0.8rem',
-            textAlign: 'left',
           }}
         >
-          <strong>ℹ️ Incomplete Provenance Record:</strong> Supply chain custody milestones are partially recorded. Proceed with caution.
+          <strong>Incomplete Provenance Record:</strong> Intermediate custody milestones are partially recorded.
         </div>
       )}
 
-      {/* Main Medicine Card */}
+      {/* Main Medicine Details */}
       <div
         style={{
-          background: 'rgba(15, 23, 42, 0.9)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          borderRadius: '18px',
-          padding: '20px',
+          background: '#FFFFFF',
+          border: '1px solid var(--border)',
+          borderRadius: '14px',
+          padding: '18px',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
           <div>
-            <div className="mono" style={{ fontSize: '0.85rem', color: '#00d2b4', fontWeight: 800 }}>
+            <div className="mono" style={{ fontSize: '0.82rem', color: 'var(--primary)', fontWeight: 700 }}>
               {data.batchId}
             </div>
-            <h2 style={{ fontSize: '1.4rem', color: '#f8fafc', marginTop: '4px', fontWeight: 800 }}>
+            <h2 style={{ fontSize: '1.25rem', color: 'var(--text-main)', marginTop: '3px', fontWeight: 800 }}>
               {data.drugName}
             </h2>
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginTop: '2px' }}>
-              {data.genericName} &bull; <strong style={{ color: '#f8fafc' }}>{data.dosage}</strong>
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              {data.genericName} &middot; <strong style={{ color: 'var(--text-main)' }}>{data.dosage}</strong>
             </div>
           </div>
           <span
             style={{
-              fontSize: '0.7rem',
-              fontWeight: 800,
-              padding: '4px 10px',
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              padding: '3px 9px',
               borderRadius: '9999px',
-              background: isRecalled
-                ? 'rgba(239, 68, 68, 0.2)'
-                : isExpired
-                ? 'rgba(245, 158, 11, 0.2)'
-                : 'rgba(16, 185, 129, 0.2)',
-              color: isRecalled ? '#f87171' : isExpired ? '#fbbf24' : '#34d399',
+              background: isRecalled ? '#FEF2F2' : isExpired ? '#FFFBEB' : '#ECFDF5',
+              color: isRecalled ? '#991B1B' : isExpired ? '#92400E' : '#065F46',
+              border: `1px solid ${isRecalled ? '#FECACA' : isExpired ? '#FDE68A' : '#A7F3D0'}`,
             }}
           >
             {data.status || 'ACTIVE'}
           </span>
         </div>
 
-        {/* Permitted Details Grid */}
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
             gap: '12px',
-            margin: '18px 0',
+            margin: '16px 0',
             padding: '14px 0',
-            borderTop: '1px solid rgba(255,255,255,0.06)',
-            borderBottom: '1px solid rgba(255,255,255,0.06)',
+            borderTop: '1px solid var(--border)',
+            borderBottom: '1px solid var(--border)',
           }}
         >
           <div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Manufacturer</div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, marginTop: '2px' }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Manufacturer</div>
+            <div style={{ fontSize: '0.83rem', fontWeight: 600, marginTop: '2px', color: 'var(--text-main)' }}>
               {data.manufacturer?.name || 'Licensed Manufacturer'}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#34d399' }}>✓ Verified Origin</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Current Custody</div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, marginTop: '2px' }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Current Custody</div>
+            <div style={{ fontSize: '0.83rem', fontWeight: 600, marginTop: '2px', color: 'var(--text-main)' }}>
               {data.currentHandler?.name || 'Supply Chain Custodian'}
             </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+            <div style={{ fontSize: '0.7rem', color: 'var(--accent-blue)', fontWeight: 600 }}>
               {data.currentHandler?.role || 'DISTRIBUTOR'}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Mfg Date</div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, marginTop: '2px' }}>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Mfg Date</div>
+            <div className="mono" style={{ fontSize: '0.84rem', fontWeight: 600, marginTop: '2px' }}>
               {data.manufacturingDate ? new Date(data.manufacturingDate).toLocaleDateString() : 'N/A'}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Expiry Date</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700 }}>Expiry Date</div>
             <div
+              className="mono"
               style={{
-                fontSize: '0.85rem',
+                fontSize: '0.84rem',
                 fontWeight: 700,
                 marginTop: '2px',
-                color: isExpired ? '#f87171' : '#f8fafc',
+                color: isExpired ? '#DC2626' : 'var(--text-main)',
               }}
             >
               {data.expiryDate ? new Date(data.expiryDate).toLocaleDateString() : 'N/A'}
@@ -441,8 +416,8 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'rgba(2, 132, 199, 0.1)',
-            border: '1px solid rgba(2, 132, 199, 0.25)',
+            background: '#F0FDFA',
+            border: '1px solid #CCFBF1',
             borderRadius: '10px',
             padding: '10px 12px',
             marginBottom: '16px',
@@ -450,29 +425,30 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
           }}
         >
           <div>
-            <span style={{ color: '#38bdf8', fontWeight: 700 }}>⛓️ Smart Contract State:</span>
-            <div style={{ color: '#94a3b8', fontSize: '0.72rem', marginTop: '2px' }}>
-              {data.blockchainVerification?.onChain ? 'Confirmed on Ethereum Localnet' : 'Decentralized Standalone Verified'}
+            <span style={{ color: '#0F766E', fontWeight: 700 }}>Ledger Attestation</span>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginTop: '1px' }}>
+              {data.blockchainVerification?.onChain ? 'Confirmed on Ethereum Localnet' : 'Standalone Ledger Verified'}
             </div>
           </div>
           <span
             style={{
               padding: '2px 8px',
-              borderRadius: '6px',
-              background: data.blockchainVerification?.onChain ? 'rgba(16, 185, 129, 0.2)' : 'rgba(56, 189, 248, 0.2)',
-              color: data.blockchainVerification?.onChain ? '#34d399' : '#38bdf8',
+              borderRadius: '9999px',
+              background: '#FFFFFF',
+              border: '1px solid #99F6E4',
+              color: '#0F766E',
               fontWeight: 700,
-              fontSize: '0.7rem',
+              fontSize: '0.68rem',
             }}
           >
             {data.blockchainVerification?.onChain ? 'ON-CHAIN' : 'VERIFIED'}
           </span>
         </div>
 
-        {/* Provenance Steps Summary */}
-        <div style={{ marginTop: '12px' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase', marginBottom: '8px' }}>
-            Provenance Trail ({data.provenanceHistory?.length || 0} Milestones)
+        {/* Provenance Trail */}
+        <div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 700, marginBottom: '8px' }}>
+            Custody Trail ({data.provenanceHistory?.length || 0} Checkpoints)
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {data.provenanceHistory?.map((evt, i) => (
@@ -482,26 +458,26 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '8px 12px',
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(255,255,255,0.04)',
-                  borderRadius: '10px',
+                  padding: '10px 12px',
+                  background: 'var(--subtle-bg)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '9px',
                   fontSize: '0.78rem',
                 }}
               >
                 <div>
-                  <span style={{ fontWeight: 700, color: '#f8fafc' }}>{evt.action.replace(/_/g, ' ')}</span>
-                  <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                    {evt.actorName} &bull; {evt.location}
+                  <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{evt.action.replace(/_/g, ' ')}</span>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    {evt.actorName} &middot; {evt.location}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                  <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
                     {new Date(evt.timestamp).toLocaleDateString()}
                   </div>
                   {evt.temperatureCelsius !== undefined && (
-                    <div style={{ color: '#38bdf8', fontSize: '0.7rem', fontWeight: 700 }}>
-                      ❄️ {evt.temperatureCelsius}°C
+                    <div className="mono" style={{ color: 'var(--accent-blue)', fontSize: '0.72rem', fontWeight: 700 }}>
+                      {evt.temperatureCelsius}°C
                     </div>
                   )}
                 </div>
@@ -510,49 +486,32 @@ export const MedicineCard: React.FC<Props> = ({ data, onReset, onBackToHome }) =
           </div>
         </div>
 
-        {/* Advisory Disclaimer */}
-        <div
-          style={{
-            marginTop: '16px',
-            padding: '10px',
-            background: 'rgba(0, 0, 0, 0.3)',
-            borderRadius: '8px',
-            fontSize: '0.7rem',
-            color: '#64748b',
-            lineHeight: 1.4,
-            textAlign: 'center',
-          }}
-        >
-          * Notice: Verification confirms ledger records and custody handoffs. Always inspect packaging seals. If seals appear tampered, consult a licensed healthcare professional.
-        </div>
-
-        {/* Navigation Actions */}
-        <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+        <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
           <button
             onClick={onReset}
             style={{
               flex: 1,
-              padding: '12px',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #00d2b4 0%, #0284c7 100%)',
+              padding: '11px',
+              borderRadius: '9px',
+              background: '#0D9488',
               border: 'none',
-              color: '#070a12',
-              fontWeight: 800,
+              color: '#FFFFFF',
+              fontWeight: 700,
               fontSize: '0.85rem',
               cursor: 'pointer',
             }}
           >
-            📷 Scan Another QR
+            Scan Another QR
           </button>
           <button
             onClick={onBackToHome}
             style={{
               flex: 1,
-              padding: '12px',
-              borderRadius: '10px',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              color: '#f8fafc',
+              padding: '11px',
+              borderRadius: '9px',
+              background: 'var(--subtle-bg)',
+              border: '1px solid var(--border)',
+              color: 'var(--text-main)',
               fontWeight: 700,
               fontSize: '0.85rem',
               cursor: 'pointer',
